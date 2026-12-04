@@ -174,7 +174,6 @@ i{font-style:normal;font-size:14px;font-weight:400}
 .filter-cycle svg{width:16px;height:16px;flex:none}
 .filter-cycle .filter-next{font-size:13px;color:var(--mut);line-height:1;margin-left:2px}
 .filter-cycle:focus-visible{outline:3px solid #2e90fa;outline-offset:2px}
-#map-filter-toggle{min-width:104px}
 
 #map-data-status{position:fixed;z-index:480;top:calc(108px + env(safe-area-inset-top,0px));
  left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;
@@ -201,7 +200,6 @@ i{font-style:normal;font-size:14px;font-weight:400}
 #loc{min-height:44px;gap:6px;padding:8px 11px;font-size:12.5px;box-shadow:0 3px 12px #0002}
 #map-source-switch{top:calc(10px + env(safe-area-inset-top,0px));
   left:auto;right:68px;transform:none;max-width:calc(100vw - 235px)}
-#map-filter-toggle{min-height:44px;min-width:106px;padding:8px 10px;box-shadow:0 3px 12px #0002}
 #map-data-status{top:calc(68px + env(safe-area-inset-top,0px));
   left:12px;right:auto;transform:none;max-width:min(270px,calc(100vw - 102px));
   font-size:10px;line-height:1.35;padding:5px 9px;
@@ -242,7 +240,6 @@ i{font-style:normal;font-size:14px;font-weight:400}
   #top{padding:10px 8px}
   #loc{padding:7px 9px;font-size:12px}
   #map-source-switch{right:64px;max-width:calc(100vw - 205px)}
-  #map-filter-toggle{min-width:99px;padding:8px 8px;gap:5px}
   .bus-line-tools{gap:7px}
   .bus-line-tools .bus-line-filters .filter-cycle{padding:8px 9px;gap:4px}
 }
@@ -492,7 +489,7 @@ i{font-style:normal;font-size:14px;font-weight:400}
   border:0!important;pointer-events:none!important;
 }
 @media(min-width:760px){
-  #map-feedback{left:12px;right:auto;align-items:stretch}
+  #map-feedback{left:auto;right:68px;align-items:stretch}
 }
 #map-data-status[hidden]{display:none!important}
 
@@ -611,7 +608,7 @@ const fmD=d=>d<1000?Math.max(10,Math.round(d/10)*10)+' m':(d/1000).toFixed(1).re
 const walk=d=>Math.max(1,Math.round(d/80));
 
 let cat=dow()===6?'sabado':'diasUteis',tab='pontos',q='',view={t:'home'},hist=[],near={s:'loading'},sheetState=innerWidth>=760?'full':'mid';
-let mapMode='all',externalStops=null,externalPatterns=null;
+let mapMode='all',externalStops=null,externalPatterns=null,externalMapInflight=null;
 const FILTER_MODES=['all','internal','external'];
 const FILTER_LABELS={all:'Todos',internal:'Internos',external:'Municipais'};
 // O filtro de Linhas é independente da visibilidade de camadas no mapa.
@@ -1154,9 +1151,13 @@ function returnToMunicipalList(){
 function nearView(){
   if(near.s==='loading')return `${back}<h2>Buscando sua localização…</h2><small>Permita o acesso quando o navegador pedir.</small>`;
   if(near.s==='err')return `${back}<h2>Não achei sua localização</h2><p>${esc(near.m)}</p><button class="btn" data-home>Buscar ponto pelo nome</button>`;
-  const [t,...rest]=near.list,far=t.d>3000?'<p class="note">Você parece estar longe do campus. Mostrando o ponto mais próximo mesmo assim.</p>':'';
-  return `${back}<small>Ponto mais perto de você</small><h2>${esc(stopName(t.p))}</h2><small>${fmD(t.d)} de você, cerca de ${walk(t.d)} min a pé</small>${far}${banner()}<h3>Próximos ônibus aqui</h3>${stopBody(t.p.idParada)}
-  <h3>Outros pontos perto</h3>${rest.map(x=>`<button class="row" data-stop="${x.p.idParada}"><span class="pin"></span><span class="info"><b>${esc(stopName(x.p))}</b><small>${fmD(x.d)} · ${walk(x.d)} min a pé</small></span></button>`).join('')}`}
+  const [t,...rest]=near.list;
+  const note=near.municipalAvailable?'':'<p class="note" role="status">Pontos municipais indisponíveis agora. Mostrando pontos internos.</p>';
+  if(!t)return back+note+'<p>Nenhum ponto encontrado.</p>';
+  const row=x=>'<button type="button" class="row" '+(x.source==='internal'?'data-stop':'data-ext-stop')+'="'+esc(x.id)+'"><span class="pin'+(x.source==='municipal'?' municipal-list-pin':'')+'"></span><span class="info"><b>'+esc(x.name)+'</b><small>'+(x.source==='internal'?'Interno UFMG':'Municipal BH')+' · '+fmD(x.d)+' em linha reta</small></span></button>';
+  const far=t.d>3000?'<p class="note">O ponto mais próximo encontrado está distante da sua localização.</p>':'';
+  return `${back}<small>Ponto mais perto de você</small><h2>${esc(t.name)}</h2><small>${t.source==='internal'?'Interno UFMG':'Municipal BH'} · ${fmD(t.d)} em linha reta</small>${note}${far}${row(t)}${t.source==='internal'?banner()+'<h3>Próximos ônibus aqui</h3>'+stopBody(t.id):''}<h3>Outros pontos perto</h3>${rest.map(row).join('')}`;
+}
 
 function stopsList(){
   const term=norm(q.trim());let out='';
@@ -1311,6 +1312,7 @@ function syncMapLayerButtons(){
 }
 function renderTransportMap(){
   if(!map||!internalPins||!municipalPins)return;
+  syncSelectionLayers();
   if(visibleInternal()){
     if(!map.hasLayer(internalPins))internalPins.addTo(map);
   }else if(map.hasLayer(internalPins))map.removeLayer(internalPins);
@@ -1332,7 +1334,7 @@ function renderTransportMap(){
   const selected=nearby.slice(0,180);
   for(const [id,p] of selected){
     L.circleMarker([+p[1],+p[2]],{radius:5.5,color:'#7556c9',
-      fillColor:'#7556c9',fillOpacity:.88,weight:1.2})
+      fillColor:'#7556c9',fillOpacity:.88,weight:1.2,className:'municipal-stop-marker'})
       .addTo(municipalPins).bindTooltip(String(p[0]||'Ponto municipal'))
       .on('click',()=>{void openMunicipal('stop',id)});
   }
@@ -1347,20 +1349,24 @@ function renderTransportMap(){
 }
 async function loadMapMunicipal(){
   if(externalStops)return;
-  if(externalState!=='ready')await loadExternalLines();
-  if(externalState!=='ready'){renderTransportMap();return}
-  try{
-    const [stops,patterns]=await Promise.all([
-      fetch('/externo/catalog/stops.json',{cache:'force-cache'}),
-      fetch('/externo/catalog/patterns.json',{cache:'force-cache'})
-    ]);
-    if(!stops.ok||!patterns.ok)throw Error('MISSING_GTFS_POINTS');
-    const [ss,pp]=await Promise.all([stops.json(),patterns.json()]);
-    if(!ss||typeof ss!=='object'||!Array.isArray(pp))throw Error('INVALID_GTFS_POINTS');
-    externalStops=ss;externalPatterns=pp;
-    renderTransportMap();
-    if(tab==='pontos'&&view.t==='home')render();
-  }catch{externalStops=null;mapStatus('Pontos municipais temporariamente indisponíveis')}
+  if(externalMapInflight)return externalMapInflight;
+  externalMapInflight=(async()=>{
+    if(externalState!=='ready')await loadExternalLines();
+    if(externalState!=='ready'){renderTransportMap();return}
+    try{
+      const [stops,patterns]=await Promise.all([
+        fetch('/externo/catalog/stops.json',{cache:'force-cache',signal:AbortSignal.timeout(15000)}),
+        fetch('/externo/catalog/patterns.json',{cache:'force-cache',signal:AbortSignal.timeout(15000)})
+      ]);
+      if(!stops.ok||!patterns.ok)throw Error('MISSING_GTFS_POINTS');
+      const [ss,pp]=await Promise.all([stops.json(),patterns.json()]);
+      if(!ss||typeof ss!=='object'||!Array.isArray(pp))throw Error('INVALID_GTFS_POINTS');
+      externalStops=ss;externalPatterns=pp;
+      renderTransportMap();
+      if(tab==='pontos'&&view.t==='home')render();
+    }catch{externalStops=null;mapStatus('Pontos municipais temporariamente indisponíveis')}
+  })();
+  try{await externalMapInflight}finally{externalMapInflight=null}
 }
 async function updateGpsNearMap(marked){
   if(!map||!marked.length||!externalPatterns||!externalRoutes?.length||
@@ -1502,7 +1508,24 @@ function focus(pts){if(!map)return;const m=innerWidth<760;
   // Considerar a altura final do painel, inclusive durante a animacao de abertura.
   const covered=m?(sh.classList.contains('peek')?108:sh.classList.contains('full')?Math.round(innerHeight*.82):Math.round(Math.min(innerHeight*(view.t==='home'?.42:.55),view.t==='home'?360:480))):0;
   map.fitBounds(L.latLngBounds(pts),{maxZoom:17,paddingTopLeft:[m?20:375,60],paddingBottomRight:[20,covered+24]})}
-function select(id){if(!sel)return;sel.clearLayers();L.circleMarker(S[id].coordenadas,{radius:14,color:'#2e90fa',weight:4,fill:false,interactive:false}).addTo(sel)}
+function syncSelectionLayers(){
+  if(!map||!route||!sel)return;
+  const source=view.t.startsWith('municipal-')?'municipal':
+    view.t==='near'?near.list?.[0]?.source:['stop','line'].includes(view.t)?'internal':null;
+  const visible=source==='internal'?visibleInternal():source==='municipal'?visibleMunicipal():false;
+  for(const layer of [route,sel]){
+    if(visible&&!map.hasLayer(layer))layer.addTo(map);
+    if(!visible&&map.hasLayer(layer))map.removeLayer(layer);
+  }
+}
+function select(id){if(!sel||!S[id])return;sel.clearLayers();L.circleMarker(S[id].coordenadas,{radius:14,color:'#2e90fa',weight:4,fill:false,interactive:false,className:'internal-selected-marker'}).addTo(sel)}
+function selectNear(){
+  const t=near.list?.[0];if(!t||!sel)return;
+  sel.clearLayers();
+  if(t.source==='internal')select(t.id);
+  else L.circleMarker(t.coords,{radius:13,color:'#7556c9',weight:3,fill:false,interactive:false,className:'municipal-selected-marker'}).addTo(sel);
+  syncSelectionLayers();
+}
 function apply(){if(route)route.clearLayers();if(sel)sel.clearLayers();
   if(view.t!=='home')setExpanded(true);else syncSheet();
   render();
@@ -1510,7 +1533,7 @@ function apply(){if(route)route.clearLayers();if(sel)sel.clearLayers();
   if(view.t==='municipal-stop'){
     const p=externalStops?.[view.id];
     if(p&&sel){sel.clearLayers();L.circleMarker([+p[1],+p[2]],{
-      radius:13,color:'#7556c9',weight:3,fill:false,interactive:false
+      radius:13,color:'#7556c9',weight:3,fill:false,interactive:false,className:'municipal-selected-marker'
     }).addTo(sel);focus([[+p[1],+p[2]]])}
   }
   if(view.t==='municipal-line'){
@@ -1519,26 +1542,51 @@ function apply(){if(route)route.clearLayers();if(sel)sel.clearLayers();
     const coords=(selected?.stops||[]).map(id=>externalStops?.[id])
       .filter(Boolean).map(p=>[+p[1],+p[2]]);
     if(sel)for(const pos of coords.slice(0,70))L.circleMarker(pos,{
-      radius:6,color:'#7556c9',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false
+      radius:6,color:'#7556c9',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false,className:'municipal-selected-marker'
     }).addTo(sel);
     if(coords.length)focus(coords)
   }
   if(view.t==='line'){const l=byId(view.id);
-    if(route){L.polyline(l.coordenadasTrajeto,{color:l.corHex,weight:6,opacity:.9}).addTo(route);
-      l.itinerarioParadasIds.forEach(i=>L.circleMarker(S[i].coordenadas,{radius:5,color:l.corHex,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(route));}
+    if(route){L.polyline(l.coordenadasTrajeto,{color:l.corHex,weight:6,opacity:.9,className:'internal-selected-marker'}).addTo(route);
+      l.itinerarioParadasIds.forEach(i=>L.circleMarker(S[i].coordenadas,{radius:5,color:l.corHex,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,className:'internal-selected-marker'}).addTo(route));}
     if(view.focus)select(view.focus);focus(l.coordenadasTrajeto)}
+  if(view.t==='near'&&near.s==='ok')selectNear();
+  syncSelectionLayers();
   el.scrollTop=0;const f=el.querySelector('.foc');if(f)f.scrollIntoView({block:'nearest'})}
 function go(v){hist.push(view);view=v;apply()}
 
-function locate(){go({t:'near'});near={s:'loading'};render();
+function locate(){
+  near={s:'loading'};go({t:'near'});const request=view;
+  const current=()=>view===request;
   if(!navigator.geolocation){near={s:'err',m:'Seu navegador não oferece localização.'};return render()}
-  navigator.geolocation.getCurrentPosition(pos=>{const la=pos.coords.latitude,ln=pos.coords.longitude;
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    if(!current())return;
+    const la=pos.coords.latitude,ln=pos.coords.longitude;
     if(usr){usr.clearLayers();L.circleMarker([la,ln],{radius:8,color:'#fff',weight:3,fillColor:'#2e90fa',fillOpacity:1,interactive:false}).addTo(usr);}
+    // A coordenada fica no dispositivo: somente o catálogo público é baixado.
+    // Não aguardar indefinidamente uma rede municipal indisponível.
+    let timer;
+    try{await Promise.race([loadMapMunicipal(),new Promise(resolve=>{timer=setTimeout(resolve,8000)})])}
+    finally{clearTimeout(timer)}
+    if(!current())return;
     const served=new Set(lines().flatMap(l=>Object.keys(offs(l))));
-    const list=D.paradas.filter(p=>!served.size||served.has(p.idParada)).map(p=>({p,d:hav(la,ln,p.coordenadas[0],p.coordenadas[1])})).sort((a,b)=>a.d-b.d).slice(0,4);
-    near={s:'ok',list};render();select(list[0].p.idParada);focus([[la,ln],list[0].p.coordenadas])},
-  ()=>{near={s:'err',m:'Permita o acesso à localização no navegador ou busque o ponto pelo nome. Em arquivo aberto direto do computador, alguns navegadores bloqueiam a localização.'};render()},
-  {enableHighAccuracy:true,timeout:10000,maximumAge:30000})}
+    const list=D.paradas.filter(p=>!served.size||served.has(p.idParada)).map(p=>({
+      source:'internal',id:String(p.idParada),name:stopName(p),coords:p.coordenadas,d:hav(la,ln,...p.coordenadas)
+    }));
+    for(const [id,p] of Object.entries(externalStops||{})){
+      if(!Array.isArray(p)||!Number.isFinite(+p[1])||!Number.isFinite(+p[2]))continue;
+      const coords=[+p[1],+p[2]];
+      list.push({source:'municipal',id,name:String(p[0]||'Ponto municipal'),coords,d:hav(la,ln,...coords)});
+    }
+    list.sort((a,b)=>a.d-b.d);
+    near={s:'ok',municipalAvailable:!!externalStops,list:list.slice(0,4)};
+    render();selectNear();
+    if(list.length)focus([[la,ln],list[0].coords]);
+  },()=>{
+    if(!current())return;
+    near={s:'err',m:'Permita o acesso à localização no navegador ou busque o ponto pelo nome.'};render();
+  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000})
+}
 
 el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.sheetToggle!==undefined){setSheetState(sh.classList.contains('peek')?'mid':sh.classList.contains('full')?'peek':'full');}
