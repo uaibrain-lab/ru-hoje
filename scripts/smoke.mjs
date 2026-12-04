@@ -156,8 +156,14 @@ try {
   const expectedSetorialIIOrder = (clockParts.hour * 60 + clockParts.minute) >= 870 ? ['Jantar','Almoço'] : ['Almoço','Jantar'];
   assert.deepEqual(await page.locator('.meal-card h3').allTextContents(),expectedSetorialIIOrder);
   assert.equal(await page.locator('.meal-card').filter({hasText:'Café indevido'}).count(),0);
-  await page.locator('.date-card').last().click();
-  await page.getByText('Cardápio ainda não divulgado').waitFor();
+  // A última data do calendário cai ocasionalmente no fim de semana:
+  // não confundir "sem atendimento regular" com "cardápio não divulgado".
+  const lastCard=page.locator('.date-card').last();
+  const noRegularService=await lastCard.getAttribute('data-no-regular-service');
+  await lastCard.click();
+  await page.getByText(noRegularService==='true'
+    ? 'Sem atendimento regular previsto'
+    : 'Cardápio ainda não divulgado').waitFor();
   // O endpoint técnico JSON da FUMP não é oferecido como link ao visitante.
   assert.equal(await page.getByRole('link',{name:/Abrir resposta oficial deste RU\/data/i}).count(),0);
   assert.equal(await page.locator('.no-menu a[href*=":3003/"]').count(),0);
@@ -226,6 +232,10 @@ try {
   // Um erro pontual no D+2 também não pode impedir que o D+3 seja coletado.
   const passive=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await passive.addInitScript(stale=>{
+    // addInitScript runs inside same-origin transport iframes too. Restrict
+    // stale-menu fixture to the top page; otherwise a late /interno iframe
+    // can recreate deleted legacy keys after app.js has already migrated.
+    if(window.top!==window)return;
     localStorage.setItem('ruhoje:restaurant:v1','setorial-i');
     localStorage.setItem('ruhoje:menus:v1',JSON.stringify(stale));
     localStorage.setItem('ruhoje:live-menus:v1',JSON.stringify({
@@ -359,7 +369,7 @@ try {
     assert.deepEqual([...new Set(styles.map(x=>JSON.stringify(x)))],
       [JSON.stringify({fill:'#ffffff',stroke:'#334155',width:'2.5'})],
       'Os marcadores não podem ter aro azul nem variar o contorno');
-    assert.match(await bus.locator('body').evaluate(()=>document.title),/Interno/);
+    assert.match(await bus.locator('body').evaluate(()=>document.title),/Ônibus/);
     await busPage.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});
     await busPage.reload({waitUntil:'domcontentloaded'});
     await busPage.evaluate(()=>document.getElementById('restaurant-dialog')?.close());
@@ -380,7 +390,7 @@ try {
         const doc=frame?.contentDocument;
         return doc && doc!==window.__previousInternoDoc &&
           doc.readyState==='complete' && !!doc.querySelector('#sheet') &&
-          /Interno/.test(doc.title) &&
+          /Ônibus/.test(doc.title) &&
           frame.contentWindow.location.pathname==='/interno';
       }catch{return false;}
     },null,{timeout:20000});
@@ -401,7 +411,7 @@ try {
         const doc=frame?.contentDocument;
         return doc && doc!==window.__beforeOfflineDoc &&
           doc.readyState==='complete' && !!doc.querySelector('#sheet') &&
-          /Interno/.test(doc.title) &&
+          /Ônibus/.test(doc.title) &&
           frame.contentWindow.location.pathname==='/interno' &&
           frame.contentWindow.L?.version==='1.9.4' &&
           doc.querySelectorAll('path.interno-stop').length===49 &&
@@ -440,6 +450,18 @@ try {
       await mobile.route('https://tile.openstreetmap.org/**',route=>route.abort());
       await mobile.goto(url+'?festas-demo=1&aba=festas',{waitUntil:'domcontentloaded'});
       await mobile.locator('.festas-page .festa-card--compact').waitFor({state:'visible'});
+      assert.equal(await mobile.locator('#festas-heading').isVisible(),true,
+        'Festas precisa de um título visível');
+      const festivalHeader=await mobile.locator('#festas-heading').evaluate(node=>{
+        const rect=node.getBoundingClientRect(),card=document.querySelector('.festa-card--compact').getBoundingClientRect();
+        return {left:rect.left,right:rect.right,bottom:rect.bottom,cardTop:card.top};
+      });
+      assert.ok(festivalHeader.bottom+10<=festivalHeader.cardTop,
+        'Respiro entre título e eventos insuficiente: '+JSON.stringify(festivalHeader));
+      if(width===390){
+        await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
+        await mobile.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-festas-390.png')});
+      }
       assert.equal(menuRequests,0,'Festas não deve disparar consultas de cardápio no primeiro acesso');
       const layout=await mobile.evaluate(()=>{
         const card=document.querySelector('.festas-page .festa-card--compact');
@@ -461,12 +483,106 @@ try {
       assert.ok(layout.titleSize>=16,`Título pequeno em ${width}px: ${layout.titleSize}px`);
       await mobile.locator('#tab-sobre').click();
       assert.equal(new URL(mobile.url()).searchParams.get('aba'),'sobre');
+      await mobile.mouse.move(1,1);
+      const activeNav=await mobile.locator('#bandeco-navigation button[id^="tab-"]').evaluateAll(
+        nodes=>nodes.filter(n=>n.getAttribute('aria-current')==='page').map(n=>n.id));
+      assert.deepEqual(activeNav,['tab-sobre'],
+        'Navegação precisa destacar somente a aba realmente visível');
+      assert.equal(await mobile.locator('.sobre-topic').count(),3,
+        'Sobre precisa de três regiões distintas');
+      const aboutLayout=await mobile.evaluate(()=>{
+        const sections=[...document.querySelectorAll('.sobre-topic')];
+        return {width:document.documentElement.scrollWidth,
+          gaps:sections.slice(1).map((n,i)=>n.getBoundingClientRect().top-
+            sections[i].getBoundingClientRect().bottom),
+          textSize:parseFloat(getComputedStyle(sections[0].querySelector('p')).fontSize)};
+      });
+      assert.ok(aboutLayout.width<=width+1,'Rolagem horizontal Sobre: '+JSON.stringify(aboutLayout));
+      assert.ok(aboutLayout.gaps.every(g=>g>=12),'Seções Sobre amontoadas: '+JSON.stringify(aboutLayout));
+      assert.ok(aboutLayout.textSize>=14,'Texto Sobre pequeno: '+JSON.stringify(aboutLayout));
+      if(width===390){
+        await mobile.waitForTimeout(230); // aguardar transição visual da barra inferior
+        await mobile.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-sobre-390.png')});
+      }
       await mobile.goBack();
       await mobile.waitForFunction(()=>
         document.querySelector('#tab-festas')?.getAttribute('aria-current')==='page');
       await mobile.locator('#tab-interno').click();
       const bus=mobile.frameLocator('#interno-frame');
       await bus.locator('#q').waitFor({state:'visible',timeout:15000});
+      const ui=await mobile.evaluate(()=>{
+        const f=document.getElementById('interno-frame')?.getBoundingClientRect();
+        return {viewport:innerWidth,width:document.documentElement.scrollWidth,
+          mapHeight:f?.height};
+      });
+      assert.ok(ui.width<=width+1,'Rolagem horizontal na aba Ônibus: '+JSON.stringify(ui));
+      assert.ok(ui.mapHeight>=320,'O mapa precisa ter espaço útil: '+JSON.stringify(ui));
+      await bus.locator('#quick-linhas').click();
+      const filterAll=bus.locator('[data-line-filter-mode="all"]');
+      const filterInternal=bus.locator('[data-line-filter-mode="internal"]');
+      const filterMunicipal=bus.locator('[data-line-filter-mode="external"]');
+      await filterAll.waitFor({state:'visible'});
+      assert.equal(await bus.locator('[data-line-filter-mode]').count(),3,
+        'Linhas precisa exibir os filtros Todas, Internos e Municipais');
+      assert.equal(await filterAll.getAttribute('aria-pressed'),'true');
+      if(width<=759){
+        assert.equal(await bus.locator('#map-source-switch').isVisible(),false,
+          'Linhas aberto não deve duplicar o filtro sobre o mapa');
+      }
+      const dimensions=await bus.locator('.bus-line-filters').evaluate(n=>({
+        height:n.getBoundingClientRect().height,width:n.getBoundingClientRect().width
+      }));
+      assert.ok(dimensions.height>=40&&dimensions.width>=180,
+        'Filtro de Linhas deve ser visível e tocável: '+JSON.stringify(dimensions));
+      assert.match(await bus.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
+      assert.equal(await bus.locator('#bus-lines-list [data-line]').count()>0,true);
+      await filterInternal.click();
+      assert.equal(await filterInternal.getAttribute('aria-pressed'),'true');
+      assert.equal(await bus.locator('#bus-lines-list [data-externo-code]').count(),0);
+      await filterMunicipal.click();
+      assert.equal(await filterMunicipal.getAttribute('aria-pressed'),'true');
+      assert.equal(await bus.locator('#bus-lines-list [data-line]').count(),0);
+      assert.match(await bus.locator('#bus-lines-list .bus-line-group').first().innerText(),/Municipais/);
+      await filterAll.click();
+      assert.equal(await filterAll.getAttribute('aria-pressed'),'true');
+      assert.match(await bus.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
+      if(width===390){
+        // Legenda de camadas disponível mesmo com lista recolhida.
+        const toggle=bus.locator('#sheet-toggle');
+        await toggle.click();await toggle.click();
+        assert.equal(await bus.locator('#map-point-legend').isVisible(),true);
+        await toggle.click();
+        assert.equal(await bus.locator('#map-filter-toggle').count(),0);
+        const blocks=await bus.locator('body').evaluate(()=>{
+          const b=selector=>{const n=document.querySelector(selector);if(!n)return null;
+            const r=n.getBoundingClientRect();return {left:r.left,right:r.right,
+              top:r.top,bottom:r.bottom,width:r.width,height:r.height,hidden:n.hidden};};
+          return {loc:b('#loc'),legend:b('#map-feedback'),zoom:b('.leaflet-control-zoom'),
+            offline:b('#map-basemap-notice'),sheet:b('#sheet'),
+            search:b('.bus-line-search'),listFilter:b('.bus-line-filters')};
+        });
+        for(const key of ['loc','legend','zoom','sheet','search','listFilter'])
+          assert.ok(blocks[key],`Layout ônibus sem ${key}: ${JSON.stringify(blocks)}`);
+        assert.ok(blocks.loc.top>=blocks.zoom.bottom+8,
+          'Localização abaixo do zoom: '+JSON.stringify(blocks));
+        assert.ok(blocks.legend.right+8<=blocks.zoom.left,
+          'Legenda sobrepõe zoom: '+JSON.stringify(blocks));
+        assert.ok(blocks.legend.bottom+8<=blocks.sheet.top,
+          'Legenda coberta pelo painel: '+JSON.stringify(blocks));
+        assert.ok(blocks.search.bottom<=blocks.listFilter.top+3&&
+          blocks.listFilter.top-blocks.search.bottom<=18&&
+          blocks.listFilter.width>=blocks.search.width-8,
+          'Busca e filtro em linhas separadas: '+JSON.stringify(blocks));
+        if(blocks.offline&&!blocks.offline.hidden)
+          assert.ok(blocks.offline.bottom+12<=blocks.sheet.top,
+            'Aviso de mapa-base coberto pelo painel: '+JSON.stringify(blocks));
+        await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
+        await mobile.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/onibus-linhas-390.png')});
+      }
+      await bus.locator('#quick-pontos').click();
+      await bus.locator('#q').waitFor({state:'visible'});
+      assert.equal(await bus.locator('#map-point-legend').isVisible(),true,
+        'Legenda disponível na aba Pontos');
       assert.equal(await bus.locator('#sheet').evaluate(e=>e.classList.contains('peek')),false,
         'Busca do Interno deve abrir sem painel recolhido');
       assert.equal(menuRequests,0,'Interno não deve disparar consulta FUMP');
@@ -477,6 +593,256 @@ try {
       await mobile.close();
     }
   }finally{await mobileContext.close();}
+  // Revisão desktop da navegação e hierarquia nas três abas públicas.
+  const designContext=await browser.newContext({
+    viewport:{width:1280,height:900},serviceWorkers:'block'
+  });
+  await designContext.addInitScript(()=>{
+    try{localStorage.setItem('ruhoje:restaurant:v1','setorial-i')}catch{}
+  });
+  try{
+    const design=await designContext.newPage();
+    await design.goto(url+'?aba=festas&festas-demo=1',{waitUntil:'domcontentloaded'});
+    await design.locator('.festa-card--compact').waitFor({state:'visible'});
+    const festDesktop=await design.evaluate(()=>{
+      const r=selector=>document.querySelector(selector).getBoundingClientRect();
+      return {width:document.documentElement.scrollWidth,
+        navRight:r('#bandeco-navigation').right,
+        headingLeft:r('.festas-section-header').left,
+        cardLeft:r('.festa-card--compact').left,
+        headingBottom:r('.festas-section-header').bottom,
+        cardTop:r('.festa-card--compact').top};
+    });
+    assert.ok(festDesktop.width<=1281,
+      'Festas desktop ultrapassou viewport: '+JSON.stringify(festDesktop));
+    assert.ok(festDesktop.navRight+12<festDesktop.cardLeft,
+      'Sidebar se sobrepõe às Festas: '+JSON.stringify(festDesktop));
+    assert.ok(festDesktop.headingBottom+8<festDesktop.cardTop,
+      'Hierarquia desktop de Festas sem respiro: '+JSON.stringify(festDesktop));
+    await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
+    await design.waitForTimeout(230);
+    const navFest=await design.locator('#bandeco-navigation button[id^="tab-"]').evaluateAll(nodes=>
+      nodes.filter(x=>x.getAttribute('aria-current')==='page').map(x=>x.id));
+    assert.deepEqual(navFest,['tab-festas'],'Festas deve ser o único item selecionado no desktop');
+    await design.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-festas-1280.png')});
+    await design.locator('#tab-sobre').click();
+    await design.mouse.move(1,1);
+    assert.equal(await design.locator('.sobre-topic').count(),3);
+    assert.equal(await design.locator('#tab-sobre').getAttribute('aria-current'),'page');
+    assert.equal(await design.locator('#tab-festas').getAttribute('aria-current'),'false');
+    await design.waitForTimeout(230);
+    await design.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-sobre-1280.png')});
+    await design.locator('#tab-menu').click();
+    assert.equal(await design.locator('#tab-menu').getAttribute('aria-current'),'page');
+    await design.waitForTimeout(230);
+    await design.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-cardapio-1280.png')});
+  }finally{await designContext.close()}
+  // Celular estreito: avaliar as três abas públicas sem depender da FUMP.
+  const narrowDesignContext=await browser.newContext({
+    viewport:{width:320,height:740},serviceWorkers:'block'
+  });
+  await narrowDesignContext.addInitScript(()=>{
+    try{localStorage.setItem('ruhoje:restaurant:v1','setorial-i')}catch{}
+  });
+  try{
+    const narrow=await narrowDesignContext.newPage();
+    await narrow.route('https://hub-fump-proxy.hubufmg.workers.dev/**',
+      route=>route.fulfill({status:200,contentType:'application/json',
+        body:'{"id":6,"cardapios":[]}'}));
+    await narrow.goto(url+'?aba=festas&festas-demo=1',{waitUntil:'domcontentloaded'});
+    await narrow.locator('.festas-page .festa-card--compact').waitFor({state:'visible'});
+    const noHorizontal=async tab=>{
+      const info=await narrow.evaluate(()=>({
+        viewport:innerWidth,width:document.documentElement.scrollWidth,
+        navHeight:document.querySelector('#tab-menu').getBoundingClientRect().height
+      }));
+      assert.ok(info.width<=info.viewport+1,
+        tab+' causou rolagem horizontal em 320px: '+JSON.stringify(info));
+      assert.ok(info.navHeight>=44,
+        tab+' reduziu o alvo de navegação: '+JSON.stringify(info));
+    };
+    await noHorizontal('Festas');
+    await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
+    await narrow.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-festas-320.png')});
+    await narrow.locator('#tab-sobre').click();
+    await narrow.locator('.sobre-topic').first().waitFor({state:'visible'});
+    await noHorizontal('Sobre');
+    assert.equal(await narrow.locator('.sobre-topic').count(),3);
+    await narrow.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-sobre-320.png')});
+    await narrow.locator('#tab-menu').click();
+    await narrow.locator('#restaurant-trigger').waitFor({state:'visible'});
+    await noHorizontal('Cardápio');
+    await narrow.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-cardapio-320.png')});
+  }finally{await narrowDesignContext.close()}
+  // Integração real de eventos: clicar linha municipal na lista unificada
+  // abre a MESMA linha no iframe externo (dados 100% sintéticos do teste).
+  const combinedCtx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await combinedCtx.addInitScript(()=>{
+    try{localStorage.setItem('ruhoje:restaurant:v1','setorial-i')}catch{}
+  });
+  try{
+    const combined=await combinedCtx.newPage();
+    await combined.route('https://tile.openstreetmap.org/**',route=>route.abort());
+    await combined.route('**/externo/catalog/manifest.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:2,stops:2,stopTimeRows:4,
+        feedStartDate:'20260101',feedEndDate:'20261231'})
+    }));
+    await combined.route('**/externo/catalog/routes.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify([{id:'R1',code:'101',name:'BH Centro'},
+        {id:'R2',code:'901',name:'BH Pampulha'}])
+    }));
+    // Reproduce a small official-style municipal area in the unified map.
+    await combined.route('**/externo/catalog/stops.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify({
+        '14784087':['Av. Campus Principal',-19.8694,-43.9672],
+        '14784088':['Av. Centro',-19.8697,-43.9676]
+      })
+    }));
+    await combined.route('**/externo/catalog/patterns.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify([{id:'p-qa',route:'R1',stops:['14784087','14784088']}])
+    }));
+    await combined.route('**/__hub_gps?**',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify({available:true,source:'GTFS_RT',
+        fetchedAt:new Date().toISOString(),
+        records:[{routeId:'101',vehicleId:'qa-vehicle-1',
+          latitude:-19.8694,longitude:-43.9672,lastGpsFixAt:new Date().toISOString()}]})
+    }));
+    await combined.route('**/externo/',route=>route.fulfill({
+      status:200,contentType:'text/html',
+      body:'<!doctype html><html data-app-mode="free-static"><head><title>Externo QA</title></head><body>'+
+        '<input id="lineInput"><datalist id="routeList"><option value="101"></option><option value="901"></option></datalist>'+
+        '<button id="goLine" onclick="document.getElementById(\'lineTitle\').textContent=document.getElementById(\'lineInput\').value;document.getElementById(\'lineExit\').hidden=false">Abrir linha</button>'+
+        '<button id="lineExit" hidden>Fechar</button><h3 id="lineTitle"></h3></body></html>'
+    }));
+    await combined.goto(url+'?aba=onibus',{waitUntil:'domcontentloaded'});
+    await combined.locator('#restaurant-dialog').evaluate(e=>e.close());
+    const sheet=combined.frameLocator('#interno-frame');
+    const internalEye=sheet.locator('#toggle-internal-points');
+    const municipalEye=sheet.locator('#toggle-municipal-points');
+    await internalEye.waitFor({state:'visible'});
+    assert.equal(await internalEye.getAttribute('aria-pressed'),'true');
+    assert.equal(await municipalEye.getAttribute('aria-pressed'),'true');
+    const target=await municipalEye.evaluate(n=>n.getBoundingClientRect().toJSON());
+    assert.ok(target.height>=44&&target.width<180,'Legenda compacta e tocável');
+    await municipalEye.click();
+    assert.equal(await municipalEye.getAttribute('aria-pressed'),'false');
+    assert.equal(await internalEye.getAttribute('aria-pressed'),'true');
+    await internalEye.click();
+    assert.equal(await internalEye.getAttribute('aria-pressed'),'false');
+    await municipalEye.click();
+    assert.equal(await municipalEye.getAttribute('aria-pressed'),'true');
+    await internalEye.click();
+    assert.equal(await internalEye.getAttribute('aria-pressed'),'true');
+    await sheet.locator('.gps-bus-pin').first().waitFor({state:'attached',timeout:15000});
+    assert.equal(await sheet.locator('.gps-bus-pin').count(),1);
+    // Mobile compacto real: a aba deve continuar utilizável mesmo dentro do
+    // iframe do Hub, que tem largura interna menor que a tela de 320 px.
+    await combined.setViewportSize({width:320,height:740});
+    const narrow=await sheet.locator('body').evaluate(()=>{
+      const rect=q=>{const n=document.querySelector(q);if(!n)return null;
+        const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width}};
+      return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,
+        loc:rect('#loc'),legend:rect('#map-feedback'),zoom:rect('.leaflet-control-zoom')};
+    });
+    assert.ok(narrow.loc&&narrow.legend&&narrow.zoom,'Faltou controle em 320px');
+    assert.ok(narrow.scrollWidth<=narrow.width+1,'Rolagem horizontal em 320px: '+JSON.stringify(narrow));
+    assert.ok(narrow.loc.top>=narrow.zoom.bottom+8,
+      'Localização abaixo do zoom: '+JSON.stringify(narrow));
+    assert.ok(narrow.legend.right+8<=narrow.zoom.left,
+      'Legenda sobrepõe zoom em 320px: '+JSON.stringify(narrow));
+    await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
+    await combined.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/onibus-320.png')});
+    await combined.setViewportSize({width:390,height:844});
+    await sheet.locator('#quick-linhas').click();
+    const stars=sheet.locator('#bus-lines-list [data-fav-list-line^="int:"]');
+    await stars.nth(1).waitFor({state:'visible'});
+    const favorite=await stars.nth(1).getAttribute('data-fav-list-line');
+    await stars.nth(1).click();
+    assert.equal(await sheet.locator('#bus-lines-list [data-fav-list-line]').first()
+      .getAttribute('data-fav-list-line'),favorite,'Linha marcada deve subir ao topo');
+    assert.equal(await sheet.locator('#bus-lines-list [data-fav-list-line="'+favorite+'"]')
+      .getAttribute('aria-pressed'),'true');
+
+    await sheet.locator('[data-externo-code="101"]').waitFor({state:'attached',timeout:15000});
+    assert.match(await sheet.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
+    assert.equal(await sheet.locator('input#line-q').count(),1,
+      'Hub deve oferecer apenas uma busca de linha');
+    await sheet.locator('[data-externo-code="101"]').click();
+    await sheet.locator('.municipal-detail-title').getByText(/101/).waitFor({timeout:15000});
+    assert.equal(await combined.locator('#externo-frame').count(),0,
+      'Selecionar municipal não deve trocar para segundo aplicativo');
+    await combined.waitForFunction(()=>new URL(location.href).searchParams.get('linha')==='101',
+      {timeout:10000});
+    assert.equal(new URL(combined.url()).searchParams.get('tipo'),'externo');
+    assert.equal(await sheet.locator('.municipal-direction-list').count(),1);
+    assert.equal(await sheet.locator('[data-municipal-pattern]').count(),1);
+    await sheet.locator('[data-municipal-list]').click();
+    await sheet.locator('[data-line-filter-mode="all"]').waitFor({state:'visible'});
+    assert.equal(await sheet.locator('[data-line-filter-mode="all"]').getAttribute('aria-pressed'),'true');
+    assert.match(await sheet.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
+    await combined.waitForFunction(()=>new URL(location.href).searchParams.get('tipo')===null,
+      {timeout:10000});
+    await sheet.locator('#quick-pontos').click();
+    await sheet.locator('[data-ext-stop="14784087"]').waitFor({state:'visible',timeout:15000});
+    const internalStopStar=sheet.locator('#list [data-fav-stop-list]').nth(1);
+    const stopId=await internalStopStar.getAttribute('data-fav-stop-list');
+    await internalStopStar.click();
+    assert.equal(await sheet.locator('#list [data-fav-stop-list]').first()
+      .getAttribute('data-fav-stop-list'),stopId,'Ponto favorito deve subir sem seção especial');
+    await sheet.locator('[data-ext-stop="14784087"]').click();
+    await sheet.locator('.municipal-detail-title').getByText('Av. Campus Principal').waitFor();
+    await combined.waitForFunction(()=>new URL(location.href).searchParams.get('ponto')==='14784087',
+      {timeout:10000});
+    assert.equal(await sheet.locator('#map-point-legend').count(),1);
+    assert.equal(await sheet.locator('#map-point-legend').isVisible(),true);
+    await sheet.locator('[data-municipal-list]').click();
+    assert.match(await sheet.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
+  }finally{await combinedCtx.close()}
+  // A URL municipal legada deve abrir O MESMO mapa unificado, sem segundo campo.
+  const busValidCtx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await busValidCtx.addInitScript(()=>{
+    try{localStorage.setItem('ruhoje:restaurant:v1','setorial-i')}catch{}
+  });
+  try{
+    const validPage=await busValidCtx.newPage();
+    await validPage.route('https://tile.openstreetmap.org/**',route=>route.abort());
+    await validPage.route('**/externo/catalog/manifest.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:1,stops:1,
+        stopTimeRows:4,feedStartDate:'20260101',feedEndDate:'20261231'})
+    }));
+    await validPage.route('**/externo/catalog/routes.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify([{id:'R1',code:'101',name:'BH Centro'}])
+    }));
+    await validPage.route('**/externo/catalog/stops.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify({'14791950':['Ponto de teste municipal',-19.870,-43.960]})
+    }));
+    await validPage.route('**/externo/catalog/patterns.json',route=>route.fulfill({
+      status:200,contentType:'application/json',
+      body:JSON.stringify([{id:'p-qa',route:'R1',headsign:'Centro',
+        stops:['14791950'],tripCount:2}])
+    }));
+    await validPage.goto(url+'?aba=onibus&tipo=externo&ponto=14791950',
+      {waitUntil:'domcontentloaded'});
+    await validPage.locator('#restaurant-dialog').evaluate(el=>el.close());
+    const inner=validPage.frameLocator('#interno-frame');
+    await inner.locator('.municipal-detail-title').getByText('Ponto de teste municipal')
+      .waitFor({timeout:15000});
+    assert.equal(await validPage.locator('#externo-frame').count(),0);
+    assert.equal(await validPage.locator('#interno-frame').isVisible(),true);
+    assert.equal(await inner.locator('#map-point-legend').count(),1);
+    await inner.locator('[data-municipal-list]').click();
+    await inner.locator('[data-line-filter-mode="all"]').waitFor({state:'visible'});
+    assert.match(await inner.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
+    assert.equal(await inner.locator('input#line-q').count(),1);
+  }finally{await busValidCtx.close();}
   // Primeira visita por link direto não deve bloquear Festas com o seletor de RU.
   const firstVisit=await browser.newContext({serviceWorkers:'block'});
   try{
