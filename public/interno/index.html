@@ -833,7 +833,7 @@ function municipalLineView(code){
 }
 // In Firebase staging, use an entirely separate Workers Free instance.
  // Never route a staging-only experimental API through production Worker.
-const SUMOB_WORKER_BASE=location.hostname==='hubufmg--homologacao-exbdd4qe.web.app'
+const SUMOB_WORKER_BASE=location.hostname==='hubufmg--homologacao-qzgshu1b.web.app'
   ?'https://externo-bh-gps-eta-qa.hubufmg.workers.dev'
   :'https://externo-bh-gps-free.hubufmg.workers.dev';
 const alertResultsCache=new Map();
@@ -1386,7 +1386,7 @@ async function updateGpsNearMap(marked){
   gpsBusy=true;gpsLast=Date.now();
   try{
     const local=['localhost','127.0.0.1'].includes(location.hostname);
-    const endpoint=local?'/__hub_gps':'https://externo-bh-gps-free.hubufmg.workers.dev/api/gps';
+    const endpoint=local?'/__hub_gps':SUMOB_WORKER_BASE+'/api/gps';
     const url=new URL(endpoint,location.href);
     url.searchParams.set('source','GTFS_RT');
     url.searchParams.set('routes',routeCodes.join(','));
