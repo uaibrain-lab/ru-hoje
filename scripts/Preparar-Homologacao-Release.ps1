@@ -92,7 +92,7 @@ try{
   Invoke-Checked 'firebase.cmd' @('hosting:channel:deploy','homologacao','--project','hubufmg','--config','firebase.json','--expires','7d','--non-interactive')
 }finally{Pop-Location}
 # Confirmar o HTML publicado contra o artefato, sem tocar em dados reais.
-$local=Get-Content -LiteralPath (Join-Path $public 'interno\index.html') -Raw
+$local=Get-Content -LiteralPath (Join-Path $public 'interno\index.html') -Raw -Encoding UTF8
 $remote=(Invoke-WebRequest -Uri ($preview+'/interno') -UseBasicParsing -TimeoutSec 30).Content
 if($remote.Trim() -ne $local.Trim()){throw 'Preview nao corresponde ao HTML aprovado; producao continua bloqueada.'}
 $remoteManifest=Invoke-RestMethod -Uri ($preview+'/externo/catalog/manifest.json') -TimeoutSec 30
