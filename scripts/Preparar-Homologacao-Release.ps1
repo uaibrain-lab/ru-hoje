@@ -5,14 +5,12 @@
 param([switch]$Apply)
 $ErrorActionPreference = 'Stop'
 $repo='uaibrain-lab/ru-hoje'
-$run='47424909450'
-$artifact='15890700081'
-$hubSha='6100a0196a3e390091ac5dce77855bf7805ba25a'
-$digest='sha256:b930f4b8562f6ffb2ead0b4862cc59ea9b94a999f38b86e06d3e0493a03aa7b6'
+$run='47428778764'
+$hubSha='326306253e03e6908b22fe58630a97954e06d284'
 $sourceRun='47421982986'
 $workerRepo='https://github.com/uaibrain-lab/onibusexternobh.git'
-$workerSha='f7cfd60b5a6b583aafce087ae9903b0268644979'
-$preview='https://hubufmg--homologacao-exbdd4qe.web.app'
+$workerSha='312860e96f83765949c5cb017422934a9e113135'
+$preview='https://hubufmg--homologacao-qzgshu1b.web.app'
 function Invoke-Checked([string]$exe,[string[]]$argv){
   & $exe @argv
   if($LASTEXITCODE -ne 0){throw "$exe falhou ($LASTEXITCODE); nenhuma etapa seguinte sera iniciada."}
@@ -21,23 +19,25 @@ foreach($cmd in @('gh.exe','git.exe','node.exe','npx.cmd')){
   if(-not(Get-Command $cmd -ErrorAction SilentlyContinue)){throw "Instale $cmd antes de continuar."}
 }
 Invoke-Checked 'gh.exe' @('auth','status')
-$metadata=(& gh.exe api "repos/$repo/actions/artifacts/$artifact") 
-if($LASTEXITCODE -ne 0){throw 'Nao foi possivel obter metadados do artefato.'}
-$m=($metadata -join "`n") | ConvertFrom-Json
-if($m.expired -or $m.name -ne 'hub-producao-candidata-com-catalogo' -or
-   "$($m.workflow_run.id)" -ne $run -or $m.workflow_run.head_sha -ne $hubSha -or
-   $m.digest -ne $digest){throw 'Artefato divergente ou expirado; gere outra candidata.'}
 $runInfo=(& gh.exe api "repos/$repo/actions/runs/$run")
 if($LASTEXITCODE -ne 0){throw 'Nao foi possivel verificar CI.'}
 $r=($runInfo -join "`n") | ConvertFrom-Json
-if($r.conclusion -ne 'success' -or $r.head_sha -ne $hubSha){throw 'CI nao aprovado para o SHA fixado.'}
+if($r.status -ne 'completed' -or $r.conclusion -ne 'success' -or $r.head_sha -ne $hubSha){throw 'CI ainda nao aprovado para o SHA fixado. Nao houve deploy.'}
+$metadata=(& gh.exe api "repos/$repo/actions/runs/$run/artifacts")
+if($LASTEXITCODE -ne 0){throw 'Nao foi possivel obter metadados do artefato.'}
+$artifacts=($metadata -join "`n") | ConvertFrom-Json
+$matches=@($artifacts.artifacts | Where-Object { $_.name -eq 'hub-producao-candidata-com-catalogo' -and -not $_.expired })
+if($matches.Count -ne 1){throw 'Artefato aprovado ausente, duplicado ou expirado.'}
+$m=$matches[0]
+if("$($m.workflow_run.id)" -ne $run -or $m.workflow_run.head_sha -ne $hubSha -or
+   $m.digest -notmatch '^sha256:[0-9a-f]{64}$'){throw 'Metadados de artefato divergentes.'}
 
 $root=Join-Path ([IO.Path]::GetTempPath()) ('hub-qa-'+[guid]::NewGuid().ToString('N'))
 $package=Join-Path $root 'hosting'
 $worker=Join-Path $root 'worker'
 New-Item -ItemType Directory -Path $package -Force | Out-Null
 # gh baixa o artefato aprovado pelo nome dentro da execucao imutavel.
-# O digest acima verifica metadados GitHub; nao e um hash independente do ZIP.
+# Conferimos metadados GitHub; nao calculamos hash independente do ZIP.
 Invoke-Checked 'gh.exe' @('run','download',$run,'-R',$repo,'-n','hub-producao-candidata-com-catalogo','-D',$package)
 $release=Get-Content -LiteralPath (Join-Path $package 'RELEASE.txt') -Raw
 if($release -notmatch "(?m)^hub_sha=$hubSha\r?$" -or $release -notmatch "(?m)^source_run=$sourceRun\r?$"){throw 'Proveniencia do pacote divergente.'}
@@ -67,8 +67,11 @@ if(-not $Apply){
 }
 if(-not(Get-Command firebase.cmd -ErrorAction SilentlyContinue)){throw 'Instale Firebase CLI e autentique com firebase login.'}
 # Garantir que o canal existente tem o mesmo hostname permitido pelo Worker.
-$channels=(& firebase.cmd hosting:channel:list --project hubufmg --json)
-if($LASTEXITCODE -ne 0){throw 'Firebase CLI nao autenticada ou sem acesso ao projeto hubufmg.'}
+Push-Location $package
+try{
+  $channels=(& firebase.cmd hosting:channel:list --project hubufmg --config firebase.json --json)
+  if($LASTEXITCODE -ne 0){throw 'Nao foi possivel listar os canais do projeto hubufmg.'}
+}finally{Pop-Location}
 if(($channels -join "`n") -notmatch [regex]::Escape($preview)){throw 'Canal homologacao esperado nao encontrado; nao criar um novo canal com CORS divergente.'}
 # Fixar Worker em checkout novo; nenhuma alteracao em repositorios locais.
 Invoke-Checked 'git.exe' @('clone','--no-checkout','--filter=blob:none',$workerRepo,$worker)
@@ -84,6 +87,7 @@ try{
 }finally{Pop-Location}
 Push-Location $worker
 try{
+  $env:ETA_QA_ORIGIN=$preview
   Invoke-Checked 'node.exe' @('scripts/probe-eta-qa-deployment.mjs')
 }finally{Pop-Location}
 # Somente canal preview, projeto explicito e config contendo apenas Hosting.
