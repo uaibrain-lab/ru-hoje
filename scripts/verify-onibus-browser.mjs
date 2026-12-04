@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {mkdir} from 'node:fs/promises';
 
 const base=process.env.HUB_QA_URL||'http://127.0.0.1:8765/';
 const deepLink='?aba=onibus&tipo=externo&ponto=14791950';
@@ -135,15 +136,26 @@ try {
       assert.equal(await municipalEye.innerText(),'Municipais');
       assert.equal(await frame.locator('#map-data-status').isVisible(),false,
         'Status UFMG + BH não pode aparecer na interface');
+      assert.ok(await frame.locator('.municipal-selected-marker').count()>0,'Ponto municipal selecionado ausente');
+      assert.ok(await frame.locator('.municipal-stop-marker').count()>0,'Pontos municipais ausentes');
+      assert.equal(await frame.locator('.interno-stop').count(),49);
       await municipalEye.click();
       assert.equal(await municipalEye.getAttribute('aria-pressed'),'false');
+      assert.equal(await frame.locator('.municipal-selected-marker,.municipal-stop-marker,.gps-bus-pin').count(),0,'Ocultar municipais precisa remover inclusive seleção e GPS');
+      assert.equal(await frame.locator('.interno-stop').count(),49);
+      assert.equal(await municipalEye.locator('.eye-open').isVisible(),false);
+      assert.equal(await municipalEye.locator('.eye-closed').isVisible(),true);
       assert.equal(await internalEye.getAttribute('aria-pressed'),'true',
         'Ocultar municipais não pode ocultar internos');
       await internalEye.click();
       assert.equal(await internalEye.getAttribute('aria-pressed'),'false');
+      assert.equal(await frame.locator('.interno-stop').count(),0);
       await municipalEye.click();
       assert.equal(await municipalEye.getAttribute('aria-pressed'),'true',
         'Municipais devem poder ser exibidos com internos ocultos');
+      assert.ok(await frame.locator('.municipal-stop-marker').count()>0);
+      assert.ok(await frame.locator('.municipal-selected-marker').count()>0);
+      assert.equal(await frame.locator('.interno-stop').count(),0);
       await internalEye.click();
       assert.equal(await internalEye.getAttribute('aria-pressed'),'true');
       assert.equal(await frame.locator('#quick-linhas').isVisible(),true,
@@ -184,5 +196,57 @@ try {
         'Link legado não pode abrir a interface municipal duplicada');
       console.log('HUB_ONIBUS_BROWSER_OK width='+width);
     }finally{await page.close();}
+  }
+  // Auditoria visual independente dos testes de ETA, com geolocalização simulada.
+  await mkdir('qa-results/onibus',{recursive:true});
+  const catalogResponse=await fetch(new URL('/externo/catalog/stops.json',base));
+  assert.ok(catalogResponse.ok);
+  const catalog=await catalogResponse.json();
+  const target=catalog['14791950'];
+  assert.ok(Array.isArray(target),'Ponto de regressão ausente');
+  for(const colorScheme of ['light','dark']){
+    for(const width of [320,360,375,390,412,768,1280]){
+      const page=await browser.newPage({viewport:{width,height:900},colorScheme,serviceWorkers:'block',
+        geolocation:{latitude:+target[1],longitude:+target[2]},permissions:['geolocation']});
+      try{
+        // Não consultar GPS real nem FUMP no ensaio de geometria.
+        await page.route('**/api/gps?*',route=>route.fulfill({status:503,body:'{}',headers:{'Access-Control-Allow-Origin':'*'}}));
+        await page.route('**/api/arrivals?*',route=>route.fulfill({status:503,body:'{}',headers:{'Access-Control-Allow-Origin':'*'}}));
+        await page.route('**/api/alerts?*',route=>route.fulfill({status:503,body:'{}',headers:{'Access-Control-Allow-Origin':'*'}}));
+        await page.route('https://tile.openstreetmap.org/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD1sAAAAASUVORK5CYII=','base64')}));
+        await page.goto(new URL('?aba=onibus',base).href,{waitUntil:'domcontentloaded',timeout:30000});
+        const frame=page.frameLocator('#interno-frame');
+        await frame.locator('.municipal-stop-marker').first().waitFor({state:'attached',timeout:30000});
+        const metrics=await frame.locator('body').evaluate(()=>{
+          const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,r:r.right,b:r.bottom,w:r.width,h:r.height}};
+          const hit=s=>{const n=document.querySelector(s),r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+          return {width:innerWidth,height:innerHeight,legend:rect('#map-point-legend'),internal:rect('#toggle-internal-points'),municipal:rect('#toggle-municipal-points'),loc:rect('#loc'),zoom:rect('.leaflet-control-zoom'),sheet:rect('#sheet'),text:document.querySelector('#loc').textContent.trim(),hit:['#toggle-internal-points','#toggle-municipal-points','#loc'].every(hit)};
+        });
+        const label=colorScheme+' '+width+' '+JSON.stringify(metrics);
+        assert.equal(metrics.text,'','Localização deve ser somente ícone: '+label);
+        assert.ok(metrics.hit,'Controle coberto por outro elemento: '+label);
+        assert.ok(metrics.internal.b<=metrics.municipal.y+1,'Legenda precisa ter duas linhas: '+label);
+        assert.ok(metrics.internal.h>=44&&metrics.municipal.h>=44&&metrics.loc.w>=44&&metrics.loc.h>=44,'Área de toque pequena: '+label);
+        assert.ok(metrics.legend.x>=0&&metrics.legend.r<=metrics.width+1&&metrics.loc.r<=metrics.width+1,'Controle fora do mapa: '+label);
+        assert.ok(metrics.zoom.b<=metrics.loc.y+1,'Localização sobrepõe zoom: '+label);
+        assert.ok(metrics.legend.r<=metrics.loc.x||metrics.legend.b<=metrics.loc.y||metrics.legend.y>=metrics.loc.b,'Legenda sobrepõe localização: '+label);
+        if(width===390||width===1280){
+          await page.screenshot({path:'qa-results/onibus/'+colorScheme+'-'+width+'.png'});
+        }
+        if(width===390){
+          await frame.locator('#loc').click();
+          await frame.locator('#body button[data-ext-stop]').first().waitFor({timeout:20000});
+          const closest=await frame.locator('#body button[data-ext-stop]').first().getAttribute('data-ext-stop');
+          // GTFS pode conter dois pontos em coordenadas idênticas. Exigir
+          // distância zero à posição simulada, não um ID arbitrário no empate.
+          assert.deepEqual(catalog[closest].slice(1,3).map(Number),target.slice(1,3).map(Number));
+          assert.match(await frame.locator('#body').innerText(),/Municipal BH/);
+          await frame.locator('#body button[data-ext-stop]').first().click();
+          await frame.locator('.municipal-detail-title').waitFor({timeout:20000});
+          assert.ok(await frame.locator('.municipal-selected-marker').count()>0);
+        }
+        console.log('HUB_ONIBUS_VISUAL_OK '+colorScheme+' '+width);
+      }finally{await page.close()}
+    }
   }
 }finally{await browser.close();}
