@@ -12,13 +12,14 @@ on:
       - scripts/verify-onibus-browser.mjs
       - scripts/verify-onibus-realtime-browser.mjs
       - scripts/smoke.mjs
-      - tests/hub-onibus-unificado.test.mjs
-      - tests/municipal-realtime.test.mjs
+      - 'tests/**'
       - public/assets/municipal-realtime.js
       - public/assets/municipal-schedules.js
       - public/interno/index.html
       - public/assets/onibus.js
       - public/assets/app.js
+      - public/assets/festas.js
+      - public/assets/styles.css
       - public/index.html
       - public/service-worker.js
   workflow_dispatch:
