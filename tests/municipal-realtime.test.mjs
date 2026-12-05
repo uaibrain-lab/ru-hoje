@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
-import {projectOfficialDelays,tripDelaysForStop,normalizeTripDelayRoutes} from '../public/assets/municipal-realtime.js';
+import {projectOfficialDelays,tripDelaysForStop,normalizeTripDelayRoutes,filterVehiclesForStop,vehiclePositionsForStop} from '../public/assets/municipal-realtime.js';
 import {shardForStop} from '../public/assets/municipal-schedules.js';
 
 const stop='14791950';
@@ -175,4 +175,15 @@ test('NO_DATA no próprio ponto e conflito com delay não produzem previsão',()
     events[1]
   ];
   assert.deepEqual(projectOfficialDelays(conflict,[row],{stopId:stop,calendar:cal,now}),[]);
+});
+
+test('GPS de um ponto só mostra viagens que atendem a parada e ainda não passaram',()=>{
+  const catalog=[{id:'562134',code:'51'},{id:'562165',code:'52'}];
+  const v={routeId:'51',tripId:'T-51',vehicleId:'ok',startDate:'20261123',startTime:'19:00:00',currentStopSequence:12};
+  const records=[v,{...v,vehicleId:'other-trip',tripId:'wrong'},{...v,vehicleId:'other-line',routeId:'52'},
+    {...v,vehicleId:'passed',currentStopSequence:17},{...v,vehicleId:'inactive',startDate:'20261122'},
+    {...v,vehicleId:'different-start',startTime:'18:00:00'},{...v,vehicleId:'unknown',tripId:''}];
+  assert.deepEqual(filterVehiclesForStop(records,[row],catalog,cal).map(x=>x.vehicleId),['ok']);
+  assert.equal(filterVehiclesForStop([{...v,currentStopSequence:16}],[row],catalog,cal).length,1);
+  assert.equal(filterVehiclesForStop([v],[row],[...catalog,{id:'562166',code:'51'}],cal).length,0);
 });
