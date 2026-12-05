@@ -1534,10 +1534,31 @@ if(window.L){
 }else{
   document.body.classList.add('no-map');
 }
-function focus(pts,maxZoom=17){if(!map||!pts.length)return;const m=innerWidth<760;
-  // Considerar a altura final do painel, inclusive durante a animacao de abertura.
-  const covered=m?(sh.classList.contains('peek')?108:sh.classList.contains('full')?Math.round(innerHeight*.82):Math.round(Math.min(innerHeight*(view.t==='home'?.42:.55),view.t==='home'?360:480))):0;
-  map.fitBounds(L.latLngBounds(pts),{maxZoom,paddingTopLeft:[m?20:375,60],paddingBottomRight:[20,covered+24]})}
+function focus(pts,maxZoom=17){
+  if(!map||!pts.length)return;
+  const mobile=innerWidth<760;
+  // Cancelar animações anteriores e calcular o tamanho REAL do mapa.
+  // O painel muda de altura ao abrir um detalhe: usar a geometria final
+  // prevista, não a altura intermediária da transição CSS.
+  map.stop();
+  map.invalidateSize({pan:false,animate:false});
+  const size=map.getSize();
+  const covered=mobile?(sheetState==='peek'?108:sheetState==='full'?Math.min(size.y*.82,size.y-75):
+    view.t!=='home'?Math.min(size.y*.55,480):tab==='linhas'?Math.min(size.y*.62,520):Math.min(size.y*.42,360)):0;
+  const panel=sh.getBoundingClientRect(),mapRect=map.getContainer().getBoundingClientRect();
+  const left=mobile?20:Math.max(20,panel.right-mapRect.left+20);
+  const bottom=Math.min(size.y-65,Math.max(0,covered)+24);
+  const options={maxZoom,paddingTopLeft:[left,Math.min(60,Math.max(12,(size.y-bottom)/3))],paddingBottomRight:[20,bottom],animate:false};
+  if(pts.length===1){
+    // Um único ponto tem bounds degenerados. Centralizar explicitamente
+    // sua projeção no espaço livre entre o painel e as bordas do mapa.
+    const target=L.latLng(pts[0]);
+    const zoom=Math.min(maxZoom,map.getMaxZoom());
+    const offset=L.point(options.paddingBottomRight).subtract(L.point(options.paddingTopLeft)).divideBy(2);
+    const center=map.unproject(map.project(target,zoom).add(offset),zoom);
+    map.setView(center,zoom,{animate:false});
+  }else map.fitBounds(L.latLngBounds(pts),options);
+}
 function syncSelectionLayers(){
   if(!map||!route||!sel)return;
   const source=view.t.startsWith('municipal-')?'municipal':
