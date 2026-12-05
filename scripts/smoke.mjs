@@ -185,7 +185,7 @@ try {
     Date.now=window.__realDateNow;
     delete window.__realDateNow;
   });
-  assert.match(await page.locator('#update-line').innerText(),/FUMP oficial/);
+  assert.match(await page.locator('#update-line').innerText(),/Fonte: FUMP/);
   // A próxima data é consultada em segundo plano sem clique explícito.
   // Pré-carregamento agora vive somente em memória, jamais em localStorage.
   for (let attempt=0;attempt<60 && !relayRequests.some(x=>x.id==='6'&&x.date===tomorrow);attempt++) {
@@ -215,13 +215,15 @@ try {
     Date.now=()=>window.__realDateNow()+65_000;
     window.dispatchEvent(new Event('online'));
   });
-  await page.getByText('Consulta indisponível').waitFor({timeout:17000});
+  await page.getByText('Cardápio indisponível').waitFor({timeout:17000});
   await page.evaluate(()=>{
     Date.now=window.__realDateNow;
     delete window.__realDateNow;
   });
   assert.equal(await page.getByText('Frango ao Vivo',{exact:true}).count(),0);
-  assert.match(await page.locator('#connection-notice').innerText(),/Não foi possível consultar a FUMP/);
+  assert.equal(await page.locator('#connection-notice').isVisible(),false);
+  assert.match(await page.locator('#meal-list').innerText(),/Não foi possível carregar o cardápio da FUMP/);
+  assert.equal(await page.getByRole('button',{name:'Tentar novamente'}).count(),1);
   failOfficialToday=false;
   assert.deepEqual(errors.filter(error=>!/^Failed to load resource: the server responded with a status of 503 \(Service Unavailable\)$/.test(error)),[],
     'Erros inesperados de JavaScript; HTTP 503 foi simulado deliberadamente');
@@ -279,7 +281,7 @@ try {
   const passiveErrors=[];
   passive.on('pageerror',e=>passiveErrors.push(e.message));
   await passive.goto(url,{waitUntil:'domcontentloaded'});
-  await passive.getByText('Consulta indisponível').waitFor({timeout:15000});
+  await passive.getByText('Cardápio indisponível').waitFor({timeout:15000});
   await passive.waitForTimeout(250);
   assert.equal(await passive.getByText('Prato antigo e indevido',{exact:true}).count(),0);
   assert.equal(await passive.getByText('Frango grelhado',{exact:true}).count(),0);
@@ -759,6 +761,7 @@ try {
     await combined.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/onibus-320.png')});
     await combined.setViewportSize({width:390,height:844});
     await sheet.locator('#quick-linhas').click();
+    await sheet.locator('.internal-day-filter [data-cat="diasUteis"]').click();
     const stars=sheet.locator('#bus-lines-list [data-fav-list-line^="int:"]');
     await stars.nth(1).waitFor({state:'visible'});
     const favorite=await stars.nth(1).getAttribute('data-fav-list-line');
