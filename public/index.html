@@ -97,17 +97,14 @@
 
     <section id="festas-page" class="festas-page" aria-labelledby="festas-heading" hidden>
       <header class="festas-section-header">
-        <span class="section-overline">CULTURA NO CAMPUS</span>
         <h2 id="festas-heading">Festas</h2>
-        <p>Encontros e eventos da comunidade universitária.</p>
       </header>
       <p id="festas-status" class="festas-status" role="status" aria-live="polite"></p>
-      <div id="festas-list" class="festas-list"><p class="festas-empty">Carregando festas publicadas…</p></div>
+      <div id="festas-list" class="festas-list"><p class="festas-empty">Carregando festas…</p></div>
     </section>
 
     <section id="sobre-page" class="sobre-page" aria-labelledby="sobre-heading" hidden>
       <div class="sobre-header">
-        <span class="section-overline">CENTRO ACADÊMICO DA TROPA DO MANTÉM</span>
         <h2 id="sobre-heading">Sobre o CATM</h2>
         <p class="sobre-lead">Cultura, lazer e uma universidade aberta à comunidade.</p>
       </div>
@@ -168,7 +165,7 @@
   <dialog id="restaurant-dialog" aria-labelledby="dialog-title">
     <div class="dialog-inner">
       <div class="dialog-handle" aria-hidden="true"></div>
-      <div class="dialog-title-row"><div><span class="section-overline">ONDE VAMOS HOJE?</span><h2 id="dialog-title">Escolha seu RU</h2><p id="dialog-help">Salvamos sua escolha neste aparelho.</p></div><button type="button" id="close-dialog" class="icon-btn" aria-label="Fechar seleção de restaurante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <div class="dialog-title-row"><div><h2 id="dialog-title">Escolha seu RU</h2></div><button type="button" id="close-dialog" class="icon-btn" aria-label="Fechar seleção de restaurante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="restaurant-options" id="restaurant-options"></div>
 
     </div>
@@ -178,12 +175,10 @@
       <div class="festa-dialog-title"><h2 id="signup-title">Sorteio</h2><button type="button" class="icon-btn" data-close aria-label="Fechar">×</button></div>
       <div id="signup-step-rules" class="festa-step">
         <div id="signup-rules" class="festa-rules"></div>
-        <p class="festa-small">Confira as condições de participação e a data da apuração.</p>
         <label class="festa-check"><input id="signup-event-terms" type="checkbox" /> Li e aceito as regras deste sorteio e a <a href="/privacidade-festas.html" target="_blank" rel="noopener noreferrer">política de privacidade</a>.</label>
         <button id="signup-rules-next" type="button" class="festa-primary">Próximo</button>
       </div>
       <div id="signup-step-handle" class="festa-step" hidden>
-        <p id="signup-participant-identity" class="festa-participant-identity">Participante neste dispositivo · perfil 1</p>
         <button id="signup-switch-participant" type="button" class="festa-secondary">Inscrever outra pessoa</button>
         <label for="signup-ig">Seu @ do Instagram</label><input id="signup-ig" maxlength="31" placeholder="@usuario" autocomplete="off" />
         <button id="signup-continue" type="button" class="festa-primary">Próximo</button>
@@ -199,7 +194,7 @@
       <p id="signup-result" role="status" aria-live="polite"></p>
       <p class="festa-small" id="signup-protection-note">Seus dados ficam protegidos e não aparecem para outros participantes.</p>
       <div id="participant-switch-dialog" class="festa-save-result" role="dialog" aria-modal="true" aria-labelledby="participant-switch-title" hidden>
-        <div class="festa-dialog-inner"><div class="festa-dialog-title"><h2 id="participant-switch-title">Inscrever outra pessoa?</h2><button type="button" id="participant-switch-cancel-x" class="icon-btn" aria-label="Cancelar troca">×</button></div><p>Será iniciada uma nova sessão neste dispositivo. A inscrição anterior continuará registrada, mas o acesso à sessão anterior poderá ser perdido.</p><div class="festa-form-tools"><button type="button" id="participant-switch-cancel" class="festa-secondary">Cancelar</button><button type="button" id="participant-switch-continue" class="festa-primary">Continuar</button></div></div>
+        <div class="festa-dialog-inner"><div class="festa-dialog-title"><h2 id="participant-switch-title">Inscrever outra pessoa?</h2><button type="button" id="participant-switch-cancel-x" class="icon-btn" aria-label="Cancelar troca">×</button></div><p>A inscrição anterior será mantida, mas talvez você não consiga acessá-la novamente neste aparelho.</p><div class="festa-form-tools"><button type="button" id="participant-switch-cancel" class="festa-secondary">Cancelar</button><button type="button" id="participant-switch-continue" class="festa-primary">Continuar</button></div></div>
       </div>
     </div>
   </dialog>
