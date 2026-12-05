@@ -660,7 +660,7 @@ const isLive=()=>dow()!==0&&(cat==='sabado'?dow()===6:dow()!==6);
 const lines=()=>ALL.filter(l=>l.categoriaDia===cat);
 const byId=id=>ALL.find(l=>l.idRota===id);
 const offs=l=>l._o||(l._o=(()=>{let t=0;const o={};for(const s of l.trajetoDetalhado||[]){t+=s.tempoDoAnteriorMinutos||0;if(!(s.idParada in o))o[s.idParada]=t}return o})());
-const variant=l=>l.sublinha?.trim()||'Percurso padrão';
+const variant=l=>l.sublinha?.trim()||'';
 const STOP_DISPLAY_NAMES=Object.freeze({
   P03:'CAD II - FALE - ECI - FAFICH (Ida)',
   P05:'Praça de Serviços - Biblioteca Central - Reitoria (Ida)',
@@ -703,11 +703,11 @@ function arrivals(id){const n=now(),live=isLive(),r=[];
 function arrRow(a,id,hero){const {l,ts}=a,live=isLive(),has=ts.length;
   const d=has?ts[0]-now():0,sub=has?(live&&d>0&&d<60?'às '+fm(ts[0]):(live&&d<=0?'chegando':'')):'hoje';
   const more=ts.slice(1,4).map(fm).join(' · ');
-  return `<button class="${hero?'next':'row'}" style="--c:${l.corHex}" data-line="${l.idRota}" data-focus="${id}"><span class="num" style="background:${l.corHex}">${l.linha}</span><span class="info"><b>${title(l)}</b><small>${esc(variant(l))}${more?'<br>Depois: '+more:''}</small></span><span class="eta">${has?eta(ts[0]):'<b style="font-size:15px">Sem saídas</b>'}<small>${sub}</small></span></button>`}
+  return `<button class="${hero?'next':'row'}" style="--c:${l.corHex}" data-line="${l.idRota}" data-focus="${id}"><span class="num" style="background:${l.corHex}">${l.linha}</span><span class="info"><b>${title(l)}</b><small>${esc(variant(l))}${more?(variant(l)?'<br>':'')+'Depois: '+more:''}</small></span><span class="eta">${has?eta(ts[0]):'<b style="font-size:15px">Sem saídas</b>'}<small>${sub}</small></span></button>`}
 
-const banner=()=>dow()===0?'<p class="note">Domingo: as linhas internas não operam hoje. Os horários abaixo são para consulta dos dias selecionados.</p>':(!isLive()?`<p class="note">Mostrando horários de ${CATS.find(c=>c[0]===cat)[1].toLowerCase()}, sem previsão para agora.</p>`:'');
+const banner=()=>dow()===0?'<p class="note">Sem ônibus internos aos domingos.</p>':(!isLive()?`<p class="note">Horários de ${CATS.find(c=>c[0]===cat)[1].toLowerCase()}.</p>`:'');
 const catBar=()=>`<div class="chips internal-day-filter" role="group" aria-label="Dias de atendimento dos ônibus internos">${CATS.map(c=>`<button type="button" data-cat="${c[0]}" aria-pressed="${c[0]===cat}">${c[1]}</button>`).join('')}</div>`;
-const disclaimer='<p class="note">Previsão estimada pela grade de horários e pelo tempo entre pontos. Não usa GPS, então atrasos e trânsito não entram.</p>';
+const disclaimer='<p class="note">Horários aproximados, sujeitos a atrasos.</p>';
 const ic=(p,f)=>`<svg class="ic" viewBox="0 0 24 24" fill="${f||'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const STAR='<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>';
 const back=`<button class="back back--icon" data-back aria-label="Voltar para pontos" title="Voltar para pontos">${ic('<path d="M15 18l-6-6 6-6"/>')}</button>`;
@@ -752,9 +752,9 @@ function repaintFavorites(){const scroll=el.scrollTop;render();el.scrollTop=scro
 
 const eta=t=>{const x=etaTxt(t),m=x.match(/^(\d+) min$/);return m?`<b>${m[1]}<i> min</i></b>`:`<b>${x}</b>`};
 
-function stopBody(id){const a=arrivals(id);if(!a.length)return '<p>Nenhuma linha passa aqui neste tipo de dia.</p>'+disclaimer;
+function stopBody(id){const a=arrivals(id);if(!a.length)return '<p>Nenhuma linha passa aqui neste dia.</p>';
   const visible=isLive()?a.filter(x=>x.ts.length):a;
-  if(!visible.length)return '<p>Não há mais saídas hoje neste ponto.</p>'+disclaimer;
+  if(!visible.length)return '<p>Não há mais saídas hoje.</p>';
   const i=visible.findIndex(x=>x.ts.length);return visible.map((x,k)=>arrRow(x,id,k===i)).join('')+disclaimer}
 function stopView(id){const p=S[id],on=fav.includes(id),desc=String(p.descricao||'').trim();
   const info=desc?`<span class="point-name"><h2>${esc(stopName(p))}</h2><button type="button" class="point-info" data-info aria-expanded="false" aria-label="Informações sobre este ponto" title="Informações sobre este ponto">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>')}</button><span class="point-info-popover" data-info-content role="tooltip" hidden><p>${esc(desc)}</p></span></span>`:`<h2>${esc(stopName(p))}</h2>`;
@@ -764,9 +764,9 @@ function lineView(){const l=byId(view.id),o=offs(l),n=now(),live=isLive();
   const hs=l.horarios.slice().sort((a,b)=>hm(a)-hm(b)),ni=live?hs.findIndex(h=>hm(h)>=n):-1,base=hm(hs[ni>=0?ni:0]);
   const nx=live?(ni>=0?(hm(hs[ni])-n<60?`Próxima saída em ${hm(hs[ni])-n} min (${hs[ni]})`:`Próxima saída às ${hs[ni]}`):'Sem mais saídas hoje'):'';
   const grid=hs.map((h,i)=>`<span class="t${live&&hm(h)<n?' past':''}${i===ni?' next':''}">${h}</span>`).join('');
-  const cap=live&&ni>=0?'Hora estimada em cada ponto, próxima viagem':'Hora estimada em cada ponto, primeira viagem';
+  const cap=live&&ni>=0?'Horários nas paradas · próxima viagem':'Horários nas paradas · primeira viagem';
   const seen=new Set(),sl=(l.trajetoDetalhado||[]).filter(s=>!seen.has(s.idParada)&&seen.add(s.idParada)).map(s=>`<button class="stp${s.idParada===view.focus?' foc':''}" data-stop="${s.idParada}"><span class="dot"></span><span class="nm">${esc(stopName(S[s.idParada]))}</span><span class="tm">${fm(base+o[s.idParada])}</span></button>`).join('');
-  return `${back}<div class="band" style="--c:${l.corHex}"><span class="num">${l.linha}</span><div><h2>${title(l)}</h2><small>${esc(variant(l))}${nx?'<br>'+nx:''}</small></div></div>${banner()}
+  return `${back}<div class="band" style="--c:${l.corHex}"><span class="num">${l.linha}</span><div><h2>${title(l)}</h2><small>${esc(variant(l))}${nx?(variant(l)?'<br>':'')+nx:''}</small></div></div>${banner()}
   <h3>Saídas de ${esc(stopName(S[l.itinerarioParadasIds[0]]))}</h3><div class="grid" style="--c:${l.corHex}">${grid}</div>
   <h3>${cap}</h3><div class="tl" style="--c:${l.corHex}">${sl}</div>${disclaimer}`}
 
@@ -778,7 +778,7 @@ const municipalBack='<button class="back back--icon" data-back aria-label="Volta
 function municipalStopView(id){
   const p=externalStops?.[id],name=p?.[0]||'Ponto municipal';
   return '<div class="municipal-detail-head">'+municipalBack+'<div>'+
-    '<span class="municipal-kind">Ponto municipal · Belo Horizonte</span>'+
+    '<span class="municipal-kind">Ponto municipal</span>'+
     '<h2 class="municipal-detail-title">'+esc(name)+'</h2>'+
     '</div></div>'+
     '<section id="municipal-service-alerts" class="municipal-service-alerts" aria-label="Alertas oficiais de serviço" hidden>'+
@@ -807,18 +807,18 @@ function municipalLineView(code){
   const selected=variants.find(p=>String(p.id)===String(view.pattern))||variants[0];
   const active=selected?.id,stops=(selected?.stops||[]).filter(id=>externalStops?.[id]);
   return '<div class="municipal-detail-head">'+municipalBack+'<div>'+
-    '<span class="municipal-kind">Linha municipal · Belo Horizonte</span>'+
+    '<span class="municipal-kind">Linha municipal</span>'+
     '<h2 class="municipal-detail-title">'+esc(code)+' · '+esc(route?.name||'Linha municipal')+'</h2>'+
     '</div></div>'+
 
     '<section id="municipal-service-alerts" class="municipal-service-alerts" aria-label="Alertas oficiais de serviço" hidden>'+
     '<h3>Avisos de serviço</h3><div id="municipal-alert-rows"></div>'+
     '<small>Fonte: SUMOB</small></section>'+
-    (variants.length?'<h3>Sentidos e percursos</h3><div class="municipal-direction-list" role="group" aria-label="Selecionar sentido">'+
+    (variants.length?'<h3>Sentido</h3><div class="municipal-direction-list" role="group" aria-label="Selecionar sentido">'+
       variants.slice(0,12).map((p,i)=>'<button type="button" data-municipal-pattern="'+esc(p.id)+
       '" aria-pressed="'+String(String(active)===String(p.id))+'">'+
       esc(p.headsign||'Percurso '+(i+1))+'</button>').join('')+'</div>':'')+
-    '<h3>Pontos do percurso</h3><div class="municipal-stops-list">'+
+    '<h3>Paradas</h3><div class="municipal-stops-list">'+
     (stops.length?stops.map(id=>'<button type="button" class="municipal-arrival" data-ext-stop="'+esc(id)+
       '"><span class="map-legend-symbol map-legend-symbol--municipal" aria-hidden="true"></span>'+
       '<span class="municipal-destination">'+esc(externalStops[id][0])+'</span>'+
@@ -1112,8 +1112,7 @@ async function refreshMunicipalSchedules(id){
       '<p class="note">Nenhum horário programado nas próximas cinco horas neste ponto.</p>';
   }catch{
     if(target.isConnected&&view.t==='municipal-stop'&&String(view.id)===String(id))
-      target.innerHTML='<p class="note">Horários programados indisponíveis agora. '+
-        'As linhas e os pontos continuam acessíveis.</p>';
+      target.innerHTML='<p class="note">Horários indisponíveis no momento.</p>';
   }
 
 }
@@ -1144,7 +1143,7 @@ function nearView(){
   if(!t)return back+note+'<p>Nenhum ponto encontrado.</p>';
   const row=x=>'<button type="button" class="row" '+(x.source==='internal'?'data-stop':'data-ext-stop')+'="'+esc(x.id)+'"><span class="pin'+(x.source==='municipal'?' municipal-list-pin':'')+'"></span><span class="info"><b>'+esc(x.name)+'</b><small>'+(x.source==='internal'?'Interno UFMG':'Municipal BH')+' · '+fmD(x.d)+' em linha reta</small></span></button>';
   const far=t.d>3000?'<p class="note">O ponto mais próximo encontrado está distante da sua localização.</p>':'';
-  return `${back}<small>Ponto mais perto de você</small><h2>${esc(t.name)}</h2><small>${t.source==='internal'?'Interno UFMG':'Municipal BH'} · ${fmD(t.d)} em linha reta</small>${note}${far}${row(t)}${t.source==='internal'?banner()+'<h3>Próximos ônibus aqui</h3>'+stopBody(t.id):''}<h3>Outros pontos perto</h3>${rest.map(row).join('')}`;
+  return `${back}<h2>Ponto mais próximo</h2>${note}${far}${row(t)}${t.source==='internal'?banner()+'<h3>Próximos ônibus aqui</h3>'+stopBody(t.id):''}<h3>Outros pontos perto</h3>${rest.map(row).join('')}`;
 }
 
 function stopsList(){
@@ -1153,7 +1152,7 @@ function stopsList(){
     const internal=D.paradas.filter(p=>norm(stopName(p)).includes(term)||norm(p.nome).includes(term))
       .sort((a,b)=>Number(fav.includes(b.idParada))-Number(fav.includes(a.idParada))||
         a.nome.localeCompare(b.nome,'pt'));
-    out+='<section class="internal-transport-group" aria-label="Pontos internos"><h3 class="bus-line-group">Internos <small>UFMG</small></h3>'+catBar()+banner();
+    out+='<section class="internal-transport-group" aria-label="Pontos internos"><h3 class="bus-line-group">Internos</h3>'+catBar()+banner();
     out+=internal.map(p=>{
       const count=lines().filter(l=>offs(l)[p.idParada]!==undefined).length;
       const row='<button class="row" data-stop="'+esc(p.idParada)+'"><span class="pin"></span>'+
@@ -1164,7 +1163,7 @@ function stopsList(){
     out+='</section>';
   }
   {
-    out+='<h3 class="bus-line-group">Municipais <small>Belo Horizonte</small></h3>';
+    out+='<h3 class="bus-line-group">Municipais</h3>';
     if(externalStops){
       const center=map?.getCenter()||{lat:-19.8695,lng:-43.9675};
       const items=Object.entries(externalStops).filter(([id,p])=>Array.isArray(p)&&
@@ -1175,11 +1174,11 @@ function stopsList(){
       const shown=items.slice(0,term?70:28);
       out+=shown.map(([id,p])=>starRow('<button class="row" data-ext-stop="'+esc(id)+'">'+
         '<span class="pin municipal-list-pin" aria-hidden="true"></span><span class="info"><b>'+
-        esc(p[0])+'</b><small>Municipal BH</small></span></button>',
+        esc(p[0])+'</b></span></button>',
         id,externalFav.includes(id),p[0],'fav-ext-stop')).join('')||
         '<p>Nenhum ponto municipal corresponde à busca.</p>';
       if(items.length>shown.length)out+='<p class="bus-line-note">Busque pelo nome para encontrar outro ponto.</p>';
-    }else out+='<p role="status" class="bus-line-hint">Pontos municipais temporariamente indisponíveis ou carregando.</p>';
+    }else out+='<p role="status" class="bus-line-hint">'+(externalMapInflight||externalState==='loading'?'Carregando pontos…':'Pontos indisponíveis no momento.')+'</p>';
   }
   return out;
 }
@@ -1188,32 +1187,31 @@ function combinedLineRows(){
   if(lineFilter!=='external'){
     const internal=lines().filter(l=>norm(title(l)+' '+variant(l)).includes(search))
       .sort((a,b)=>Number(lineFav.includes('int:'+b.idRota))-Number(lineFav.includes('int:'+a.idRota)));
-    output+='<section class="internal-transport-group" aria-label="Linhas internas"><h3 class="bus-line-group">Internos <small>Campus UFMG · '+internal.length+' linhas</small></h3>'+catBar()+banner();
+    output+='<section class="internal-transport-group" aria-label="Linhas internas"><h3 class="bus-line-group">Internos</h3>'+catBar()+banner();
     output+=internal.map(l=>{
       const hs=l.horarios.map(hm).sort((a,b)=>a-b),next=live?hs.find(x=>x>=n):hs[0];
       const row='<button class="row" style="--c:'+l.corHex+'" data-line="'+esc(l.idRota)+'"><span class="num" style="background:'+l.corHex+'">'+
         esc(l.linha)+'</span><span class="info"><b>'+esc(title(l))+'</b><small>'+esc(variant(l))+
         '</small></span><span class="eta"><b>'+(next===undefined?'—':fm(next))+'</b><small>'+
-        (next===undefined?'sem saídas':'próxima saída')+'</small></span></button>';
+        (next===undefined?'sem saídas':live?'próxima saída':'primeira saída')+'</small></span></button>';
       return starRow(row,'int:'+l.idRota,lineFav.includes('int:'+l.idRota),title(l),'fav-list-line');
     }).join('')||'<p class="bus-line-hint">Nenhuma linha interna corresponde à busca.</p>';
     output+='</section>';
   }
   if(lineFilter!=='internal'){
-    output+='<h3 class="bus-line-group">Municipais <small>BH · '+
-      (externalState==='ready'?externalRoutes.length+' linhas':'horários programados')+'</small></h3>';
+    output+='<h3 class="bus-line-group">Municipais</h3>';
     if(externalState==='ready'){
       const result=externalRoutes.filter(r=>norm(r.code+' '+r.name).includes(search))
         .sort((a,b)=>Number(lineFav.includes('ext:'+b.code))-Number(lineFav.includes('ext:'+a.code)));
       const visible=externalExpanded||search?result:result.slice(0,40);
       output+=visible.map(r=>starRow('<button class="row bus-line-external" data-externo-code="'+esc(r.code)+
         '" aria-label="Abrir linha municipal '+esc(r.code)+'"><span class="bus-code">'+esc(r.code)+'</span>'+
-        '<span class="info"><b>'+esc(r.name)+'</b><small>Municipal BH</small></span>'+
+        '<span class="info"><b>'+esc(r.name)+'</b></span>'+
         '<span aria-hidden="true">›</span></button>','ext:'+r.code,lineFav.includes('ext:'+r.code),
         'linha '+r.code,'fav-list-line')).join('')||
         '<p class="bus-line-hint">Nenhuma linha municipal corresponde à busca.</p>';
       if(!externalExpanded&&!search&&result.length>40)
-        output+='<button class="bus-line-more" data-external-more>Mostrar todas as '+result.length+' linhas municipais</button>';
+        output+='<button class="bus-line-more" data-external-more>Ver mais linhas</button>';
     }else{
       output+='<p class="bus-line-hint" role="status">'+(externalState==='loading'?'Carregando linhas municipais…':
         externalState==='expired'?'Horários municipais desatualizados.':'Linhas municipais temporariamente indisponíveis.')+'</p>';
@@ -1354,7 +1352,7 @@ async function loadMapMunicipal(){
       if(tab==='pontos'&&view.t==='home')render();
     }catch{externalStops=null;mapStatus('Pontos municipais temporariamente indisponíveis')}
   })();
-  try{await externalMapInflight}finally{externalMapInflight=null}
+  try{await externalMapInflight}finally{externalMapInflight=null;if(!externalStops&&tab==='pontos'&&view.t==='home')render()}
 }
 async function updateGpsNearMap(marked){
   if(!map||!marked.length||!externalPatterns||!externalRoutes?.length||
