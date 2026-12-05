@@ -68,7 +68,7 @@
         </button>
         <div class="hours-wrap" id="hours-wrap" hidden>
           <div class="hours-status" role="status"><span id="hours-dot" class="hours-dot"></span><span id="hours-status"></span></div>
-          <details class="hours-details"><summary aria-label="Ver horários"></summary><div id="hours-list" class="hours-list"></div><p class="hours-caveat">Horários regulares. Feriados, férias e imprevistos podem alterar o atendimento.</p></details>
+          <details class="hours-details"><summary aria-label="Ver horários"></summary><div id="hours-list" class="hours-list"></div><p class="hours-caveat">Horários sujeitos a alterações.</p></details>
         </div>
       </section>
 
@@ -216,10 +216,10 @@
             <label for="admin-startsAt">Data e hora da festa</label><input id="admin-startsAt" type="datetime-local" required />
             <label for="admin-place">Local</label><input id="admin-place" maxlength="130" required />
             <label for="admin-description">Descrição (opcional)</label><textarea id="admin-description" maxlength="700" rows="3"></textarea>
-            <label for="admin-poster-file">Imagem da festa — enviar PNG, JPG ou WebP (até 3 MB; versão otimizada para publicação)</label><input id="admin-poster-file" type="file" accept="image/png,image/jpeg,image/webp" />
+            <label for="admin-poster-file">Imagem da festa · até 3 MB</label><input id="admin-poster-file" type="file" accept="image/png,image/jpeg,image/webp" />
             <img id="admin-poster-preview" alt="Prévia da arte" class="festa-admin-art-preview" hidden />
 
-            <label for="admin-ticketUrl">Link de ingressos (botão INGRESSOS 🔥)</label><input id="admin-ticketUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="sympla.com.br/evento" aria-describedby="admin-ticketUrl-hint" /><small id="admin-ticketUrl-hint" class="festa-small">Pode colar o link sem https://. O endereço seguro será completado automaticamente.</small>
+            <label for="admin-ticketUrl">Link de ingressos</label><input id="admin-ticketUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="sympla.com.br/evento" aria-describedby="admin-ticketUrl-hint" /><small id="admin-ticketUrl-hint" class="festa-small">Pode colar o link sem https://.</small>
             <fieldset class="festa-tag-picker"><legend>🏷️ Tags da festa</legend>
               <p class="festa-small festa-tag-hint">Selecione uma ou mais opções. Você também pode criar suas próprias tags.</p>
               <div id="admin-tags"></div>
@@ -238,7 +238,7 @@
               <label for="admin-winnerCount">Número de ganhadores</label><input id="admin-winnerCount" type="number" min="0" max="100" value="0" />
               <label for="admin-alternateCount">Número de suplentes</label><input id="admin-alternateCount" type="number" min="0" max="100" value="0" />
               <label for="admin-drawAt">Data e horário do sorteio (Brasília)</label><input id="admin-drawAt" type="datetime-local" />
-              <label for="admin-rulesText">Regras apresentadas no modal</label><textarea id="admin-rulesText" maxlength="1800" rows="4" placeholder="Ex.: seguir @catmufmg, inscrição até a data definida..."></textarea>
+              <label for="admin-rulesText">Regras do sorteio</label><textarea id="admin-rulesText" maxlength="1800" rows="4" placeholder="Ex.: seguir @catmufmg, inscrição até a data definida..."></textarea>
               <div class="festa-form-tools"><button type="button" id="admin-use-default-rules" class="festa-secondary">Usar regras padrão</button></div>
               <label class="festa-check"><input id="admin-save-default-rules" type="checkbox" /> Salvar essas regras como padrão para as próximas festas</label>
 
@@ -255,7 +255,7 @@
           <div class="festa-form-tools"><button type="button" id="admin-export-csv" class="festa-secondary">Exportar CSV</button><button type="button" id="admin-delete-all" class="festa-secondary">Apagar todos</button></div>
           <div id="admin-forms-list"></div>
           <section class="festa-admin-key" id="admin-private-key-panel" hidden>
-            <label for="admin-private-key">Chave privada do administrador (arquivo JWK; somente nesta sessão)</label>
+            <label for="admin-private-key">Arquivo de desbloqueio dos cadastros</label>
             <input type="file" id="admin-private-key" accept=".json,application/json" />
             <button type="button" id="admin-unlock-private" class="festa-secondary">Desbloquear cadastros</button>
           </section>
