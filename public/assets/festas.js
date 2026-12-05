@@ -197,7 +197,7 @@ function renderEvents({unavailable=false}={}){
       const inline=safePosterDataUrl(DEMO?e.posterDataUrl:'');
       if(inline)img.src=inline;else if(httpsUrl(e.posterUrl))img.src=httpsUrl(e.posterUrl);else img.hidden=true;
       trigger.append(img);
-      const openPoster=()=>{const full=$('poster-full');full.src=img.currentSrc||img.src;full.alt=img.alt;$('poster-title').textContent=`Cartaz completo · ${clean(e.name)}`;openModal('poster-dialog');};
+      const openPoster=()=>{const full=$('poster-full');full.src=img.currentSrc||img.src;full.alt=img.alt;$('poster-title').textContent=clean(e.name);openModal('poster-dialog');};
       trigger.addEventListener('click',openPoster);main.prepend(trigger);
       if(!DEMO && e.hasUploadedPoster)void paintPoster(e,img);
     }
@@ -265,7 +265,7 @@ async function signupContinue(){const ig=handle($('signup-ig').value);if(!ig){no
         await joinWithOwner(uid);return;
       }
       $('signup-name').value='';$('signup-email').value='';$('signup-marketing').checked=false;
-      note('signup-result',profile.exists()?'Confirme seus dados.':'');
+      note('signup-result','');
       setSignupStep('profile');return;
     }catch(err){note('signup-result','Não foi possível confirmar sua inscrição. Tente novamente.',true);return;}
   }
@@ -388,7 +388,6 @@ async function openAdmin(){openModal('admin-dialog');note('admin-status','');if(
   let ocupaAdminStage='authentication-and-owner';
   try{if(!await authorized()){note('admin-status','Acesso não autorizado.',true);return;}state.admin=true;$('admin-login').hidden=true;$('admin-panel').hidden=false;
     void ensureAdminWatcher();
-    note('admin-status','Acesso administrativo autorizado. Dados pessoais indisponíveis até revisão de segurança.');
     ocupaAdminStage='load-default-rules';await loadDefaultRules();
     ocupaAdminStage='load-tag-catalog';await loadTagCatalog();
     ocupaAdminStage='load-admin-events';await renderAdminEvents();adminTab('events');}
@@ -471,7 +470,7 @@ async function askDeleteEvent(event){
     showSaveResult(false,'Histórico protegido','Esta festa possui inscrições ou resultados. Não é permitido apagar ou arquivar esses dados pelo navegador. A administração pode consultar o histórico e, quando permitido, ocultar a publicação.');
     return;
   }
-  showSaveResult(false,'Arquivar festa?','A festa ficará oculta e será movida para Arquivadas. Isso NÃO exclui o documento. Exclusão definitiva de testes exige manutenção QA separada.',()=>deleteEvent(event));
+  showSaveResult(false,'Arquivar festa?','A festa ficará oculta, mas poderá ser restaurada.',()=>deleteEvent(event));
 }
 async function deleteEvent(event){
   try{
@@ -490,7 +489,7 @@ async function deleteEvent(event){
     });
     // Não tentar repetir um arquivamento já confirmado apenas porque o refresh falhou.
     try{await renderAdminEvents();await refreshEvents();note('admin-status','Festa arquivada. Nenhum cadastro foi apagado.');}
-    catch{note('admin-status','Festa arquivada no Firestore, mas a lista não pôde ser atualizada. Reabra o painel.',true);}
+    catch{note('admin-status','Festa arquivada. Reabra o painel para atualizar a lista.',true);}
   }catch(error){note('admin-status',error?.message||'Não foi possível arquivar a festa.',true);}
 }
 async function restoreEvent(event){try{
@@ -630,7 +629,7 @@ function forms(){return [...state.demoProfiles.values()].sort((a,b)=>a.instagram
   return {...p,eventIds,participations:eventIds.length,outcomes};});}
 async function renderForms(){const root=$('admin-forms-list');root.replaceChildren();if(!DEMO){
     $('admin-private-key-panel').hidden=false;
-    if(!state.adminPrivateKey){$('admin-forms-counter').textContent='Abra sua chave privada para consultar os cadastros criptografados.';return;}
+    if(!state.adminPrivateKey){$('admin-forms-counter').textContent='Desbloqueie os cadastros para consultá-los.';return;}
     try{
       const {adminDb,dbMod}=await service();const profiles=await dbMod.getDocs(dbMod.collection(adminDb,'eventProfiles'));
       const records=[];
