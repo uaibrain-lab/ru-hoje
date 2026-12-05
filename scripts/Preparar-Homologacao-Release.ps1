@@ -1,12 +1,12 @@
-# Hub UFMG: homologacao isolada da candidata validada em 04/12/2026.
+# Hub UFMG: homologacao isolada da candidata de 05/12/2026.
 # PowerShell 5.1+. Sem -Apply: somente verifica e prepara arquivos locais.
 # Nunca publica Hosting live, Worker de producao, Auth ou Firestore.
 [CmdletBinding()]
 param([switch]$Apply)
 $ErrorActionPreference = 'Stop'
 $repo='uaibrain-lab/ru-hoje'
-$run='47428778764'
-$hubSha='326306253e03e6908b22fe58630a97954e06d284'
+$run='47506255060'
+$hubSha='9223b61c29b3574265ecb9951386c89c72f22c33'
 $sourceRun='47421982986'
 $workerRepo='https://github.com/uaibrain-lab/onibusexternobh.git'
 $workerSha='312860e96f83765949c5cb017422934a9e113135'
@@ -81,24 +81,35 @@ $actual=(& git.exe -C $worker rev-parse HEAD)
 if($LASTEXITCODE -ne 0 -or $actual.Trim() -ne $workerSha){throw 'Worker SHA divergente.'}
 $workerConfig=Get-Content -LiteralPath (Join-Path $worker 'gps-worker\wrangler.toml') -Raw
 if($workerConfig -notmatch '\[env\.eta-qa\]' -or $workerConfig -notmatch 'name\s*=\s*"externo-bh-gps-eta-qa"'){throw 'Ambiente QA incorreto.'}
-Push-Location (Join-Path $worker 'gps-worker')
-try{
-  Invoke-Checked 'npx.cmd' @('--yes','wrangler@4','deploy','--env','eta-qa')
-}finally{Pop-Location}
+# Se o Worker QA ja estiver validado, nao republicar desnecessariamente.
 Push-Location $worker
 try{
   $env:ETA_QA_ORIGIN=$preview
-  Invoke-Checked 'node.exe' @('scripts/probe-eta-qa-deployment.mjs')
+  & node.exe scripts/probe-eta-qa-deployment.mjs
+  $workerReady=($LASTEXITCODE -eq 0)
 }finally{Pop-Location}
+if(-not $workerReady){
+  Push-Location (Join-Path $worker 'gps-worker')
+  try{
+    Invoke-Checked 'npx.cmd' @('--yes','wrangler@4','deploy','--env','eta-qa')
+  }finally{Pop-Location}
+  Push-Location $worker
+  try{
+    Invoke-Checked 'node.exe' @('scripts/probe-eta-qa-deployment.mjs')
+  }finally{Pop-Location}
+}
 # Somente canal preview, projeto explicito e config contendo apenas Hosting.
 Push-Location $package
 try{
   Invoke-Checked 'firebase.cmd' @('hosting:channel:deploy','homologacao','--project','hubufmg','--config','firebase.json','--expires','7d','--non-interactive')
 }finally{Pop-Location}
 # Confirmar o HTML publicado contra o artefato, sem tocar em dados reais.
-$local=Get-Content -LiteralPath (Join-Path $public 'interno\index.html') -Raw -Encoding UTF8
-$remote=(Invoke-WebRequest -Uri ($preview+'/interno') -UseBasicParsing -TimeoutSec 30).Content
-if($remote.Trim() -ne $local.Trim()){throw 'Preview nao corresponde ao HTML aprovado; producao continua bloqueada.'}
+foreach($entry in @(@{file='index.html';url='/'},@{file='interno\index.html';url='/interno'},@{file='assets\festas.js';url='/assets/festas.js'},@{file='assets\app.js';url='/assets/app.js'},@{file='assets\styles.css';url='/assets/styles.css'})){
+  $local=Get-Content -LiteralPath (Join-Path $public $entry.file) -Raw -Encoding UTF8
+  $response=Invoke-WebRequest -Uri ($preview+$entry.url+'?release='+$hubSha) -UseBasicParsing -TimeoutSec 30
+  $remote=[Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray())
+  if($remote.Trim() -ne $local.Trim()){throw "Preview divergente: $($entry.file). Producao bloqueada."}
+}
 $remoteManifest=Invoke-RestMethod -Uri ($preview+'/externo/catalog/manifest.json') -TimeoutSec 30
 if($remoteManifest.gtfsVersion -ne $manifest.gtfsVersion){throw 'Catalogo do preview divergente.'}
 Write-Host "HOMOLOGACAO_PUBLICADA_VERIFICADA: $preview"
