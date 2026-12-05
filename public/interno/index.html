@@ -618,7 +618,7 @@ const FILTER_LABELS={all:'Todos',internal:'Internos',external:'Municipais'};
 // O filtro de Linhas é independente da visibilidade de camadas no mapa.
 
 let internalPins=null,municipalPins=null,busPins=null,gpsLast=0,gpsBusy=false,gpsCount=0;
-let lineScope='',lineLayerVisible=true,gpsScopeVersion=0,userCoords=null,locationRequest=null,autoLocationStarted=false;
+let lineScope='',lineLayerVisible=true,gpsScope='',gpsScopeVersion=0,userCoords=null,locationRequest=null,autoLocationStarted=false;
 
 let lineFilter='all',lineQuery='',externalRoutes=[],externalState='idle',externalExpanded=false,
   externalLastCheck=0,externalInflight=null;
@@ -1299,7 +1299,11 @@ const visibleMunicipal=()=>activeLineSource()?activeLineSource()==='municipal'&&
 function syncLineScope(){
   const next=activeLineSource()?view.t+':'+String(view.id||view.code):'';
   if(next!==lineScope){
-    lineScope=next;lineLayerVisible=true;gpsScopeVersion++;gpsLast=0;gpsCount=0;
+    lineScope=next;lineLayerVisible=true;
+  }
+  const nextGps=view.t==='municipal-stop'?'stop:'+view.id:view.t==='stop'?'internal-stop:'+view.id:next;
+  if(nextGps!==gpsScope){
+    gpsScope=nextGps;gpsScopeVersion++;gpsLast=0;gpsCount=0;
     if(busPins)busPins.clearLayers();
   }
   syncMapLayerButtons();
@@ -1311,6 +1315,7 @@ function syncMapLayerButtons(){
     const outside=!!activeLineSource()&&activeLineSource()!==source;
     button.setAttribute('aria-pressed',String(visible));
     button.setAttribute('aria-disabled',String(outside));
+    button.disabled=outside;
     button.title=outside?'Volte à lista para ver outros pontos':(visible?'Ocultar':'Exibir')+' pontos '+noun;
     button.setAttribute('aria-label',button.title);
   }
@@ -1328,10 +1333,11 @@ function renderTransportMap(){
     return;
   }
   if(!map.hasLayer(municipalPins))municipalPins.addTo(map);
-  if(busPins&&!map.hasLayer(busPins))busPins.addTo(map);
+  if(view.t==='stop'){if(busPins&&map.hasLayer(busPins))map.removeLayer(busPins)}
+  else if(busPins&&!map.hasLayer(busPins))busPins.addTo(map);
   if(!externalStops){mapStatus('Dados municipais indisponíveis');return}
   const scoped=activeLineSource()==='municipal';
-  if(!scoped&&map.getZoom()<12){if(busPins)busPins.clearLayers();mapStatus('Aproxime o mapa para visualizar os pontos municipais');return}
+  if(!scoped&&view.t!=='municipal-stop'&&map.getZoom()<12){if(busPins)busPins.clearLayers();mapStatus('Aproxime o mapa para visualizar os pontos municipais');return}
   const bounds=map.getBounds().pad(.13),center=map.getCenter();
   const stopIds=scoped?new Set((selectedMunicipalPattern()?.stops||[]).map(String)):null;
   const nearby=Object.entries(externalStops).filter(([id,p])=>Array.isArray(p)&&
@@ -1377,17 +1383,18 @@ async function loadMapMunicipal(){
   try{await externalMapInflight}finally{externalMapInflight=null;if(!externalStops&&tab==='pontos'&&view.t==='home')render()}
 }
 async function updateGpsNearMap(marked){
-  if(!map||!marked.length||!externalPatterns||!externalRoutes?.length||
+  if(!map||view.t==='stop'||(!marked.length&&!activeMunicipalCode()&&view.t!=='municipal-stop')||!externalPatterns||!externalRoutes?.length||
      !visibleMunicipal()||gpsBusy||document.hidden||
      (window.frameElement&&!window.frameElement.getClientRects().length))return;
   if(Date.now()-gpsLast<40000)return;
-  const near=new Set(marked.map(x=>x[0]));
+  const stopScope=view.t==='municipal-stop'?String(view.id):null;
+  const near=new Set(stopScope?[stopScope]:marked.map(x=>String(x[0])));
   const byId=new Map(externalRoutes.map(r=>[String(r.id),r.code]));
   const scopedCode=activeMunicipalCode();
   const scopeVersion=gpsScopeVersion;
   const routeCodes=[];
   for(const p of externalPatterns){
-    if(!p.stops?.some(id=>near.has(id)))continue;
+    if(!scopedCode&&!p.stops?.some(id=>near.has(String(id))))continue;
     const code=byId.get(String(p.route));
     if(code&&(!scopedCode||code.toUpperCase()===scopedCode)&&/^[A-Za-z0-9_.:-]{1,70}$/.test(code)&&!routeCodes.includes(code))routeCodes.push(code);
     if(routeCodes.length>=30)break;
@@ -1406,10 +1413,16 @@ async function updateGpsNearMap(marked){
     if(data.available!==true||data.source!=='GTFS_RT'||!Array.isArray(data.records))
       throw Error('GPS_UNAVAILABLE');
     if(!visibleMunicipal()||scopeVersion!==gpsScopeVersion)return;
+    let records=data.records;
+    if(stopScope){
+      const {vehiclePositionsForStop}=await import('/assets/municipal-realtime.js');
+      records=await vehiclePositionsForStop(stopScope,records,externalRoutes);
+    }
+    if(!visibleMunicipal()||scopeVersion!==gpsScopeVersion)return;
     if(busPins)busPins.clearLayers();
     gpsCount=0;const now=Date.now(),visible=new Set(routeCodes);
     const seen=new Set();
-    for(const v of data.records){
+    for(const v of records){
       const code=String(v.routeId||''),vehicle=String(v.vehicleId||'');
       const lat=Number(v.latitude),lon=Number(v.longitude);
       const time=Date.parse(v.lastGpsFixAt||''),age=(now-time)/1000;
@@ -1417,7 +1430,7 @@ async function updateGpsNearMap(marked){
         !Number.isFinite(time)||age< -60||age>120||
         !Number.isFinite(lat)||!Number.isFinite(lon)||
         lat< -20.5||lat> -19.4||lon< -44.5||lon> -43.4||
-        !map.getBounds().pad(.1).contains([lat,lon]))continue;
+        (!scopedCode&&!stopScope&&!map.getBounds().pad(.1).contains([lat,lon])))continue;
       seen.add(code+'|'+vehicle);gpsCount++;
       const hasHeading=v.heading!==undefined&&v.heading!==null&&
         Number.isFinite(Number(v.heading));
@@ -1433,7 +1446,7 @@ async function updateGpsNearMap(marked){
     mapStatus(gpsCount?
       'GPS ao vivo: '+gpsCount+' ônibus próximos · atualizado agora':
       'Sem posições GPS recentes nesta área · horários por tabela');
-  }catch{if(scopeVersion===gpsScopeVersion)mapStatus('GPS temporariamente indisponível · pontos e horários acessíveis')}
+  }catch{if(scopeVersion===gpsScopeVersion){if(busPins)busPins.clearLayers();gpsCount=0;mapStatus('GPS temporariamente indisponível · pontos e horários acessíveis')}}
   finally{gpsBusy=false;if(scopeVersion!==gpsScopeVersion&&visibleMunicipal())renderTransportMap()}
 }
 function changeLineFilter(mode){
@@ -1454,6 +1467,7 @@ function toggleMapLayer(source){
   }
   const internal=source==='internal'?!visibleInternal():visibleInternal();
   const municipal=source==='municipal'?!visibleMunicipal():visibleMunicipal();
+  if(source==='municipal'){gpsScopeVersion++;gpsLast=0;if(busPins)busPins.clearLayers()}
   mapMode=internal?(municipal?'all':'internal'):(municipal?'external':'none');
   syncMapLayerButtons();
   renderTransportMap();
