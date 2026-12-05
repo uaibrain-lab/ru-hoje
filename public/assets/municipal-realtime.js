@@ -133,10 +133,8 @@ async function loadJSON(url,fetchFn){
   if(!response.ok)throw Error('TRIP_INDEX_HTTP_'+response.status);
   return response.json();
 }
-export async function tripDelaysForStop(stopId,updates,{fetchFn=fetch,now=Date.now()}={}){
-  if(!/^[0-9]{1,20}$/.test(String(stopId))||!Array.isArray(updates)||
-     updates.length>250)throw Error('TRIP_INDEX_BAD_INPUT');
-  if(!updates.length)return [];
+async function loadTripRowsForStop(stopId,fetchFn){
+  if(!/^[0-9]{1,20}$/.test(String(stopId)))throw Error('TRIP_INDEX_BAD_INPUT');
   const [manifest,index,calendar]=await Promise.all([
     loadJSON(ROOT+'manifest.json',fetchFn),
     loadJSON(ROOT+'rt-trips/index.json',fetchFn),
@@ -184,5 +182,50 @@ export async function tripDelaysForStop(stopId,updates,{fetchFn=fetch,now=Date.n
     stopRowsCache.delete(key);
     stopRowsCache.set(key,cached);
   }
+  return {rows,calendar};
+}
+export async function tripDelaysForStop(stopId,updates,{fetchFn=fetch,now=Date.now()}={}){
+  if(!/^[0-9]{1,20}$/.test(String(stopId))||!Array.isArray(updates)||
+     updates.length>250)throw Error('TRIP_INDEX_BAD_INPUT');
+  if(!updates.length)return [];
+  const {rows,calendar}=await loadTripRowsForStop(stopId,fetchFn);
   return projectOfficialDelays(updates,rows,{stopId,calendar,now});
+}
+// Um veículo da mesma linha pode estar em outro sentido ou já ter passado.
+// O ponto só recebe marcadores de viagens que constam no seu índice oficial.
+export function filterVehiclesForStop(records,rows,catalogRoutes,calendar){
+  if(!Array.isArray(records)||!Array.isArray(rows)||!Array.isArray(catalogRoutes)||!calendar)return [];
+  const aliases=new Map();
+  for(const r of catalogRoutes){
+    const id=String(r?.id||''),code=String(r?.code||'');
+    if(!id||!code)continue;
+    for(const alias of [id,code]){
+      if(aliases.has(alias)&&aliases.get(alias)!==id)aliases.set(alias,null);
+      else aliases.set(alias,id);
+    }
+  }
+  const byTrip=new Map();
+  for(const row of rows){
+    if(!Array.isArray(row)||row.length!==6||!Number.isSafeInteger(row[3]))continue;
+    const key=String(row[0])+'|'+String(row[1]);
+    if(!byTrip.has(key))byTrip.set(key,[]);
+    byTrip.get(key).push(row);
+  }
+  return records.filter(v=>{
+    const routeId=aliases.get(String(v?.routeId||''));
+    const tripId=String(v?.tripId||'');
+    if(!routeId||!tripId)return false;
+    const matches=byTrip.get(tripId+'|'+routeId)||[];
+    return matches.some(([, ,service,sequence,,start])=>{
+      if(v.currentStopSequence!==undefined&&(!Number.isSafeInteger(v.currentStopSequence)||v.currentStopSequence<0||v.currentStopSequence>sequence))return false;
+      if(v.startDate!==undefined&&(!dateOK(v.startDate)||!serviceActive(service,serviceDay(v.startDate),calendar)))return false;
+      if(v.startTime!==undefined&&startTimeSeconds(v.startTime)!==start)return false;
+      return true;
+    });
+  });
+}
+export async function vehiclePositionsForStop(stopId,records,catalogRoutes,{fetchFn=fetch}={}){
+  if(!Array.isArray(records)||!records.length)return [];
+  const {rows,calendar}=await loadTripRowsForStop(stopId,fetchFn);
+  return filterVehiclesForStop(records,rows,catalogRoutes,calendar);
 }
