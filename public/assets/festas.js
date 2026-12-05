@@ -105,8 +105,8 @@ async function refreshEvents(){
       if(generation!==state.eventsGeneration || !publicEventsActive())return;
       state.events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.startsAt).localeCompare(String(b.startsAt)));
       note('festas-status','');renderEvents();
-    },()=>{if(generation!==state.eventsGeneration)return;state.events=[];renderEvents();note('festas-status','Festas temporariamente indisponíveis.',true);});
-  }catch(error){if(generation!==state.eventsGeneration)return;state.events=[];renderEvents();note('festas-status','Festas temporariamente indisponíveis.',true);}
+    },()=>{if(generation!==state.eventsGeneration)return;state.events=[];renderEvents({unavailable:true});note('festas-status','Não foi possível carregar as festas.',true);});
+  }catch(error){if(generation!==state.eventsGeneration)return;state.events=[];renderEvents({unavailable:true});note('festas-status','Não foi possível carregar as festas.',true);}
 }
 function safePosterDataUrl(value){return typeof value==='string' && /^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length<=330000 ? value : '';}
 function setPosterStatus(img,text,error=false){const status=img?.parentElement?.querySelector('.festa-poster-status');if(status){status.textContent='';status.dataset.error=String(error);status.hidden=true;}}
@@ -142,7 +142,7 @@ async function optimizePoster(file){
         if(safePosterDataUrl(out) && Math.ceil(out.length*3/4)<240000)return out;
       }
     }
-    throw new Error('Imagem muito detalhada para o limite gratuito. Experimente uma imagem menor.');
+    throw new Error('Imagem muito grande. Escolha uma menor.');
   }finally{image.close?.();}
 }
 // A grade só precisa ser reconstruída quando o estado visual das inscrições muda.
@@ -153,10 +153,10 @@ function publicRaffleFingerprint(){
     return `${e.id}:${Number.isFinite(deadline)?Number(now>=deadline):'sem-data'}`;
   }).join('|');
 }
-function renderEvents(){
+function renderEvents({unavailable=false}={}){
   state.publicRaffleFingerprint=publicRaffleFingerprint();
   const root=$('festas-list');root.replaceChildren();
-  if(!state.events.length){root.append(make('p','festas-empty','Nenhuma festa publicada no momento.'));return;}
+  if(!state.events.length){if(!unavailable)root.append(make('p','festas-empty','Nenhuma festa disponível.'));return;}
   for(const e of state.events){
     const card=make('article','festa-card festa-card--compact');
     const hasPoster=(DEMO && e.posterDataUrl) || e.hasUploadedPoster || httpsUrl(e.posterUrl);
@@ -164,7 +164,11 @@ function renderEvents(){
     const content=make('div','festa-card-content');
     content.append(make('h3','festa-card-title',clean(e.name)),make('p','festa-card-organizer',clean(e.organizer)));
     content.append(festaMeta(e.startsAt,clean(e.place)));
-    if(e.description)content.append(make('p','festa-card-description festa-card-desc',clean(e.description,700)));
+    if(e.description){
+      const description=make('details','festa-description-details');
+      description.append(make('summary','','Sobre a festa'),make('p','festa-description-full',clean(e.description,700)));
+      content.append(description);
+    }
     const rawTags=normalizeTags(e.tags);const tags=make('div','festa-card-tags');
     rawTags.slice(0,4).forEach(t=>tags.append(make('span','festa-tag-chip',tagLabel(t))));
     if(rawTags.length>4){
@@ -182,7 +186,7 @@ function renderEvents(){
       actions.append(festaAction('Sorteio','gift','festa-raffle-action festa-action-secondary',()=>openSignup(e)));
       status.textContent='';
     }else if(e.raffleStatus==='drawn')actions.append(festaAction('Resultados','gift','festa-result-action festa-action-secondary',()=>showResult(e)));
-    else if(e.raffleStatus==='open')status.textContent=Number.isFinite(drawMs)&&Date.now()>=drawMs?'Inscrições encerradas · aguardando apuração':'Inscrições abertas';
+    else if(e.raffleStatus==='open')status.textContent=Number.isFinite(drawMs)&&Date.now()>=drawMs?'Aguardando resultado':'Inscrições abertas';
     else if(e.raffleStatus==='closed')status.textContent='Inscrições encerradas';
     main.append(content);
     if(actions.childElementCount)main.append(actions);
@@ -201,16 +205,14 @@ function renderEvents(){
   }
 }
 function setSignupStep(step){for(const name of ['rules','handle'])$('signup-step-'+name).hidden=name!==step;$('signup-form').hidden=step!=='profile';}
-function participantLabel(){return `Participante neste dispositivo · perfil ${state.participantSlot+1}`;}
-function updateParticipantLabel(){const el=$('signup-participant-identity');if(el)el.textContent=participantLabel();}
 function participantDb(svc){return svc.participantDbs?.[state.participantSlot]||svc.db;}
 function waitForAuthState(auth,authMod,predicate,timeout=7000){if(predicate(auth.currentUser))return Promise.resolve(auth.currentUser);return new Promise((resolve,reject)=>{let timer;const stop=authMod.onAuthStateChanged(auth,user=>{if(!predicate(user))return;clearTimeout(timer);stop();resolve(user);});timer=setTimeout(()=>{stop();reject(new Error('A nova sessão anônima não respondeu a tempo.'));},timeout);});}
-function clearParticipantForm(){state.signupHandle='';state.participantUid='';$('signup-ig').value='';$('signup-name').value='';$('signup-email').value='';$('signup-marketing').checked=false;note('signup-result','');setSignupStep('handle');updateParticipantLabel();}
+function clearParticipantForm(){state.signupHandle='';state.participantUid='';$('signup-ig').value='';$('signup-name').value='';$('signup-email').value='';$('signup-marketing').checked=false;note('signup-result','');setSignupStep('handle');}
 function closeParticipantSwitchPrompt(){const dialog=$('participant-switch-dialog');if(dialog)dialog.hidden=true;}
 function openParticipantSwitchPrompt(){const dialog=$('participant-switch-dialog');if(!dialog)return;dialog.hidden=false;queueMicrotask(()=>$('participant-switch-cancel').focus());}
 async function switchParticipant(){
   closeParticipantSwitchPrompt();const generation=++state.participantGeneration;
-  if(DEMO){state.participantSlot=(state.participantSlot+1)%3;clearParticipantForm();note('signup-result','Novo participante fictício selecionado nesta aba local.');return;}
+  if(DEMO){state.participantSlot=(state.participantSlot+1)%3;clearParticipantForm();note('signup-result','Você pode inscrever outra pessoa.');return;}
   try{
     const svc=await service();const oldSlot=state.participantSlot;const current=svc.participantAuths[oldSlot];const previousUid=current.currentUser?.uid||state.participantUid||'';
     if(current.currentUser)await svc.authMod.signOut(current);
@@ -225,12 +227,12 @@ async function switchParticipant(){
     if(!fresh?.uid||fresh.uid===previousUid)throw new Error('Não foi possível criar uma identidade anônima diferente.');
     state.participantSlot=nextSlot;state.participantUid=fresh.uid;
     try{localStorage.setItem('bandeco:festas:participant-slot',String(nextSlot));}catch{}
-    clearParticipantForm();note('signup-result','Nova sessão independente iniciada neste dispositivo.');
-  }catch(error){note('signup-result',error?.message||'Não foi possível iniciar outra sessão. A inscrição anterior foi preservada.',true);}
+    clearParticipantForm();note('signup-result','Você pode inscrever outra pessoa.');
+  }catch(error){console.warn('Falha na troca de participante',error?.code||error?.name||'ERROR');note('signup-result','Não foi possível trocar de participante. A inscrição anterior foi mantida.',true);}
 }
-function openSignup(e){state.selected=e;state.signupHandle='';$('signup-event-terms').checked=false;$('signup-marketing').checked=false;$('signup-ig').value='';updateParticipantLabel();
+function openSignup(e){state.selected=e;state.signupHandle='';$('signup-event-terms').checked=false;$('signup-marketing').checked=false;$('signup-ig').value='';
   $('signup-title').textContent=`Sorteio · ${clean(e.name)}`;
-  const rules=$('signup-rules');rules.replaceChildren(make('p','festa-rules-text',cleanRules(e.rulesText,1800)||'Regras ainda não configuradas.'),make('p','festa-draw-date',`Apuração prevista: ${localizedDate(e.drawAt)}`));
+  const rules=$('signup-rules');rules.replaceChildren(make('p','festa-rules-text',cleanRules(e.rulesText,1800)||'Regras ainda não configuradas.'),make('p','festa-draw-date',`Data do sorteio: ${localizedDate(e.drawAt)}`));
   note('signup-result','');setSignupStep('rules');openModal('signup-dialog');
 }
 function signupRulesNext(){if(!$('signup-event-terms').checked){note('signup-result','Confirme que leu as regras.',true);return;}
@@ -251,7 +253,7 @@ async function signupContinue(){const ig=handle($('signup-ig').value);if(!ig){no
         const ownHandle=localStorage.getItem('bandeco:festas:own:'+uid);
         const sameHandle=ownHandle===await localHandleFingerprint(uid,ig);
         if(!sameHandle){
-          note('signup-result','Já existe uma inscrição nesta sessão. Para cadastrar outro @, escolha “Inscrever outra pessoa”.',true);
+          note('signup-result','Já existe uma inscrição. Para cadastrar outro @, escolha “Inscrever outra pessoa”.',true);
           openParticipantSwitchPrompt();return;
         }
         note('signup-result','Você já está inscrito neste sorteio.');setSignupStep('done');return;
@@ -263,12 +265,12 @@ async function signupContinue(){const ig=handle($('signup-ig').value);if(!ig){no
         await joinWithOwner(uid);return;
       }
       $('signup-name').value='';$('signup-email').value='';$('signup-marketing').checked=false;
-      note('signup-result',profile.exists()?'Confirme seus dados neste dispositivo para associar o @.':'Primeiro cadastro: preencha nome e e-mail.');
+      note('signup-result',profile.exists()?'Confirme seus dados.':'');
       setSignupStep('profile');return;
     }catch(err){note('signup-result','Não foi possível confirmar sua inscrição. Tente novamente.',true);return;}
   }
   if(state.demoProfiles.has(ig)){demoAddEntry(state.selected,ig);return;}
-  $('signup-name').value='';$('signup-email').value='';$('signup-marketing').checked=false;note('signup-result','Primeiro cadastro: preencha apenas nome e e-mail.');setSignupStep('profile');
+  $('signup-name').value='';$('signup-email').value='';$('signup-marketing').checked=false;note('signup-result','');setSignupStep('profile');
 }
 async function joinWithOwner(uid){
   const e=state.selected;if(!e)throw Error('Evento não encontrado.');
@@ -283,7 +285,7 @@ async function joinWithOwner(uid){
     if(!eventSnap.exists())throw Error('Festa indisponível.');
     const fresh=eventSnap.data();
     if(fresh.raffleStatus!=='open'||!fresh.published||!Number.isFinite(drawAtMs(fresh)))throw Error('Inscrições encerradas.');
-    if(fresh.participantCount>=5000)throw Error('Limite operacional de inscrições atingido.');
+    if(fresh.participantCount>=5000)throw Error('Limite de inscrições atingido.');
     tx.update(ref,{participantCount:fresh.participantCount+1});
     tx.set(entry,{createdAt:dbMod.serverTimestamp(),termsAcceptedAt:dbMod.serverTimestamp(),encryptedProfile});
     return false;
@@ -311,7 +313,7 @@ async function signupSubmit(ev){ev.preventDefault();
       // O texto do @ só fica neste dispositivo; no Firestore o identificador é cifrado.
       try{localStorage.setItem('bandeco:festas:own:'+uid,await localHandleFingerprint(uid,ig));}catch{}
       await joinWithOwner(uid);
-    }catch(err){note('signup-result',err?.message==='Inscrições encerradas.'?err.message:'Não foi possível concluir a inscrição; nenhuma informação pessoal foi publicada.',true);}
+    }catch(err){note('signup-result',['Inscrições encerradas.','Limite de inscrições atingido.'].includes(err?.message)?err.message:'Não foi possível concluir a inscrição. Tente novamente.',true);}
     finally{$('signup-submit').disabled=false;}return;
   }
   const name=clean($('signup-name').value,100),email=clean($('signup-email').value,160);
@@ -442,12 +444,12 @@ async function togglePublished(event){
       const snapshot=await tx.get(ref);
       if(!snapshot.exists())throw Error('Festa não encontrada. Atualize a lista.');
       const fresh=snapshot.data();
-      if(!Object.hasOwn(fresh,'archived'))throw Error('Festa antiga sem campo archived. É necessário concluir o saneamento QA para que apareça publicamente.');
+      if(!Object.hasOwn(fresh,'archived'))throw Error('Esta festa precisa ser atualizada antes de ser publicada.');
       if(fresh.archived===true)throw Error('Restaure a festa arquivada antes de mudar sua visibilidade.');
       if(fresh.published===true&&fresh.raffleStatus==='open'&&Number(fresh.participantCount)>0)
         throw Error('Esta festa tem inscrições em aberto. É necessário um procedimento de cancelamento, não apenas ocultar.');
       if(!Number.isInteger(fresh.participantCount))
-        throw Error('Festa legada sem contador válido. Precisa de saneamento QA antes da alteração.');
+        throw Error('Não foi possível confirmar o número de inscritos.');
       const next=fresh.published!==true;
       tx.update(ref,{published:next,updatedAt:dbMod.serverTimestamp()});
       return next;
@@ -737,7 +739,7 @@ function init(){
     try{
       const output=await optimizePoster(file);state.posterDataUrl=output;
       $('admin-poster-preview').src=output;$('admin-poster-preview').hidden=false;
-      note('admin-status',DEMO?'Arte otimizada e pronta para salvar na demonstração.':'Arte otimizada; ao salvar, será gravada no Firestore como imagem separada.');
+      note('admin-status','Imagem pronta para salvar.');
     }catch(error){state.posterDataUrl='';note('admin-status',error.message,true);}
   });
   setEditorVisible(false);$('signup-switch-participant')?.addEventListener('click',openParticipantSwitchPrompt);$('participant-switch-cancel')?.addEventListener('click',closeParticipantSwitchPrompt);$('participant-switch-cancel-x')?.addEventListener('click',closeParticipantSwitchPrompt);$('participant-switch-continue')?.addEventListener('click',()=>switchParticipant());
