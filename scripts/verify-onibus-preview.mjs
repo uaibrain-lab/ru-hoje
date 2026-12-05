@@ -56,7 +56,10 @@ assert.match(interno,/id="toggle-municipal-points"/,'Controle de municipais ause
 assert.match(interno,/function toggleMapLayer\(source\)/,'Camadas não são independentes');
 assert.doesNotMatch(interno,/UFMG \+ BH ·/,'Status redundante não pode reaparecer');
 assert.match(interno,/id="map-point-legend"/,'Legenda visual ausente');
-assert.ok(interno.indexOf('Internos <small>')<interno.indexOf('Municipais <small>'),
+const lineList=interno.slice(interno.indexOf('function combinedLineRows(){'),interno.indexOf('function linesList(){'));
+const internalHeading=lineList.indexOf('>Internos</h3>');
+const municipalHeading=lineList.indexOf('>Municipais</h3>');
+assert.ok(internalHeading>=0&&municipalHeading>internalHeading,
   'Linhas internas precisam vir antes das municipais');
 assert.match(interno,/function municipalStopView\(/,'Detalhes de ponto municipal ausentes');
 assert.match(interno,/function municipalLineView\(/,'Detalhes de linha municipal ausentes');
