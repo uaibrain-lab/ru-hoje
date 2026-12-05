@@ -5,8 +5,8 @@
 param([switch]$Apply)
 $ErrorActionPreference = 'Stop'
 $repo='uaibrain-lab/ru-hoje'
-$run='47506462104'
-$hubSha='e5ee843e488aa8aa94327152262856985dc91949'
+$run='47506708175'
+$hubSha='057850d5c690c98b1368a29d758dd3aa2d89a52d'
 $sourceRun='47421982986'
 $workerRepo='https://github.com/uaibrain-lab/onibusexternobh.git'
 $workerSha='312860e96f83765949c5cb017422934a9e113135'
