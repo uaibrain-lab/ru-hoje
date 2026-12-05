@@ -57,7 +57,7 @@ function firstIndex(times,n){
   while(lo<hi){const mid=(lo+hi)>>1;if(times[mid]<n)lo=mid+1;else hi=mid;}
   return lo;
 }
-export async function scheduledForStop(stopId,{now=Date.now(),fetchFn=fetch}={}){
+export async function scheduledForStop(stopId,{now=Date.now(),fetchFn=fetch,routeCode=null}={}){
   const [manifest,index,calendar]=await Promise.all([
     json(root+'manifest.json',fetchFn),
     catalog('arrivals/index.json',fetchFn),
@@ -72,14 +72,14 @@ export async function scheduledForStop(stopId,{now=Date.now(),fetchFn=fetch}={})
   const entries=data[String(stopId)]||[];
   const found=new Map();
   for(const [code,service,destination,times] of entries){
-    if(!Array.isArray(times)||!times.length)continue;
+    if(!Array.isArray(times)||!times.length||(routeCode!==null&&String(code).toUpperCase()!==String(routeCode).toUpperCase()))continue;
     const id=String(code)+'\u0000'+String(destination||'').trim();
     for(const delta of [-1,0,1]){
       const day=plusDay(bhDay(now),delta);
       if(!serviceActive(service,day,calendar))continue;
       const midnight=Date.parse(day+'T00:00:00-03:00');
       const start=firstIndex(times,Math.ceil((now-midnight)/1000));
-      for(const second of times.slice(start,start+3)){
+      for(const second of times.slice(start,start+(routeCode===null?3:24))){
         const at=midnight+second*1000;
         if(at<now||at-now>5*HOUR)continue;
         if(!found.has(id))found.set(id,[]);
@@ -87,10 +87,10 @@ export async function scheduledForStop(stopId,{now=Date.now(),fetchFn=fetch}={})
       }
     }
   }
-  const items=[...found].map(([key,times])=>{
+  const items=[...found].flatMap(([key,times])=>{
     const [code,destination]=key.split('\u0000');
-    const at=Math.min(...times);
-    return {code,destination,at,minutes:Math.max(0,Math.floor((at-now)/60000))};
+    const selected=routeCode===null?[Math.min(...times)]:[...new Set(times)];
+    return selected.map(at=>({code,destination,at,minutes:Math.max(0,Math.floor((at-now)/60000))}));
   }).sort((a,b)=>a.at-b.at||a.code.localeCompare(b.code,'pt-BR',{numeric:true}));
   return {expired:false,items:items.slice(0,24),version:index.version};
 }
