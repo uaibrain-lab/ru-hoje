@@ -89,6 +89,16 @@ try {
         // A live ETA must refresh even when a passenger has an arrival
         // button focused; the button itself must NOT be replaced.
         const firstETA=frame.locator('#municipal-realtime-rows .municipal-arrival').first();
+        const geometry=await firstETA.evaluate(n=>{
+          const destination=n.querySelector('.municipal-destination'),detail=destination.querySelector('small');
+          const rect=detail.getBoundingClientRect();
+          const range=document.createRange();range.selectNode(destination.firstChild);
+          return {display:getComputedStyle(detail).display,top:rect.top,nameBottom:range.getBoundingClientRect().bottom,
+            destinationRight:destination.getBoundingClientRect().right,timeLeft:n.querySelector('.municipal-time').getBoundingClientRect().left};
+        });
+        assert.equal(geometry.display,'block');
+        assert.ok(geometry.top>=geometry.nameBottom-1,'Destino e previsão sobrepostos: '+JSON.stringify(geometry));
+        assert.ok(geometry.destinationRight<=geometry.timeLeft+1,'Destino e minutos sobrepostos');
         await firstETA.focus();
         const seen=arrivalCalls;
         await page.clock.fastForward(31000);
@@ -254,6 +264,7 @@ try {
           await page.screenshot({path:'qa-results/onibus/'+colorScheme+'-'+width+'.png'});
         }
         if(width===390){
+          await frame.locator('.user-location-marker').waitFor({state:'attached',timeout:15000});
           await frame.locator('#loc').click();
           await frame.locator('#body button[data-ext-stop]').first().waitFor({timeout:20000});
           const closest=await frame.locator('#body button[data-ext-stop]').first().getAttribute('data-ext-stop');
@@ -269,4 +280,39 @@ try {
       }finally{await page.close()}
     }
   }
+  // Recusa não provoca nova solicitação ao alternar abas ou recarregar a página.
+  const denial=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await denial.addInitScript(()=>{
+    window.__locationCalls=0;
+    Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,fail){
+      window.__locationCalls++;
+      queueMicrotask(()=>fail({code:1,message:'Permission denied'}));
+    }}});
+    Object.defineProperty(navigator,'permissions',{configurable:true,value:{query:async()=>({state:'denied'})}});
+  });
+  try{
+    const page=await denial.newPage();
+    await page.route('**/api/gps?*',route=>route.fulfill({status:503,body:'{}',headers:{'Access-Control-Allow-Origin':'*'}}));
+    await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+    await page.goto(new URL('?aba=sobre',base).href,{waitUntil:'domcontentloaded'});
+    await page.locator('#tab-interno').click();
+    const frame=page.frameLocator('#interno-frame');
+    await frame.locator('#loc').waitFor();
+    await frame.locator('body').evaluate(()=>{if(window.__locationCalls>1)throw Error('Repeated prompt')});
+    const inner=page.frames().find(f=>f.url().includes('/interno'));
+    assert.ok(inner);
+    await inner.waitForFunction(()=>window.__locationCalls===1);
+    await page.locator('#tab-sobre').click();
+    await page.locator('#tab-interno').click();
+    await page.waitForTimeout(200);
+    assert.equal(await inner.evaluate(()=>window.__locationCalls),1);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await frame.locator('#loc').waitFor();
+    const after=page.frames().find(f=>f.url().includes('/interno'));
+    await page.waitForTimeout(200);
+    assert.equal(await after.evaluate(()=>window.__locationCalls),0);
+    await frame.locator('#loc').click();
+    await after.waitForFunction(()=>window.__locationCalls===1);
+    console.log('HUB_LOCATION_FIRST_VISIT_DENIAL_OK');
+  }finally{await denial.close()}
 }finally{await browser.close();}
