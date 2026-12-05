@@ -162,7 +162,7 @@ try {
   const noRegularService=await lastCard.getAttribute('data-no-regular-service');
   await lastCard.click();
   await page.getByText(noRegularService==='true'
-    ? 'Sem atendimento regular previsto'
+    ? 'Sem atendimento previsto'
     : 'Cardápio ainda não divulgado').waitFor();
   // O endpoint técnico JSON da FUMP não é oferecido como link ao visitante.
   assert.equal(await page.getByRole('link',{name:/Abrir resposta oficial deste RU\/data/i}).count(),0);
