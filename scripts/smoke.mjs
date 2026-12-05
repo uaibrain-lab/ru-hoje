@@ -708,11 +708,20 @@ try {
     }));
     await combined.route('**/externo/catalog/patterns.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify([{id:'p-qa',route:'R1',stops:['14784087','14784088']},{id:'p-other',route:'R2',stops:['14784089','14784088']}])
+      body:JSON.stringify([{id:'p-qa',route:'R1',stops:['14784087','14784088']},{id:'p-other',route:'R2',stops:['14784089','14784088','14784087']}])
     }));
     const gpsRequests=[];
-    const pointTripRows=gzipSync(JSON.stringify({'14784087':[['qa-trip-1','R1','S1',5,36000,35000]]}));
+    const pointTripRows=gzipSync(JSON.stringify({'14784087':[['qa-trip-1','R1','S1',5,36000,35000],['other-line','R2','S1',5,36000,35000]]}));
     const pointShard=shardForStop('14784087')+'.json.gz';
+    const seconds=Math.floor((Date.now()-Date.parse(today+'T00:00:00-03:00'))/1000);
+    const scheduleRows=gzipSync(JSON.stringify({'14784087':[['101','S1','BH Centro',[seconds+600,seconds+1200,seconds+1800]],['901','S1','BH Pampulha',[seconds+300,seconds+900]]]}));
+    await combined.route('**/externo/catalog/arrivals/index.json',route=>route.fulfill({json:{schema:1,buckets:256,version:'synthetic-qa',validThrough:'20261231'}}));
+    await combined.route('**/externo/catalog/arrivals/'+pointShard+'?*',route=>route.fulfill({status:200,body:scheduleRows,contentType:'application/gzip'}));
+    const arrivalQueries=[];
+    await combined.route('**/api/arrivals?*',route=>{
+      const query=new URL(route.request().url()).searchParams;arrivalQueries.push({stop:query.get('stop'),routes:query.get('routes')});
+      const now=new Date().toISOString();return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{available:true,source:'SUMOB_GTFS_RT_TRIP_UPDATES',stopId:query.get('stop'),feedTimestamp:now,fetchedAt:now,items:[{routeId:'R1',tripId:'qa-trip-1',stopId:query.get('stop'),at:new Date(Date.now()+300000).toISOString(),lastFeedUpdateAt:now,eventType:'arrival'},{routeId:'R2',tripId:'other-line',stopId:query.get('stop'),at:new Date(Date.now()+420000).toISOString(),lastFeedUpdateAt:now,eventType:'arrival'}]}});
+    });
     await combined.route('**/externo/catalog/rt-trips/index.json',route=>route.fulfill({json:{schema:1,buckets:256,version:'synthetic-qa',validThrough:'20261231',sizes:{[pointShard]:pointTripRows.byteLength}}}));
     await combined.route('**/externo/catalog/rt-trips/'+pointShard+'?*',route=>route.fulfill({status:200,body:pointTripRows,contentType:'application/gzip'}));
     await combined.route('**/externo/catalog/arrivals/calendar.json',route=>route.fulfill({json:{services:{S1:{start_date:'20260101',end_date:'20261231',monday:'1',tuesday:'1',wednesday:'1',thursday:'1',friday:'1',saturday:'1',sunday:'1'}},exceptions:{}}}));
@@ -841,8 +850,25 @@ try {
     assert.equal(await sheet.locator('[data-municipal-list]').count(),0);
     assert.doesNotMatch(await sheet.locator('#body').innerText(),/Identificação|internos primeiro|GTFS|ETA/);
     await sheet.locator('.gps-bus-pin').first().waitFor({state:'attached',timeout:20000});
-    assert.deepEqual(await sheet.locator('.gps-bus-code').allTextContents(),['101'],'Somente viagem que passa neste ponto e ainda não passou');
+    assert.deepEqual((await sheet.locator('.gps-bus-code').allTextContents()).sort(),['101','901'],'Somente viagens que passam neste ponto e ainda não passaram');
+    assert.equal(gpsRequests.at(-1),'101,901');
+    await sheet.locator('#municipal-stop-routes [data-externo-code="101"]').click();
+    await sheet.locator('.municipal-detail-title').getByText(/101/).waitFor();
+    assert.equal(await sheet.locator('.municipal-kind').innerText(),'Av. Campus Principal');
+    await combined.waitForFunction(()=>{const p=new URL(location.href).searchParams;return p.get('linha')==='101'&&p.get('ponto')==='14784087'});
+    await sheet.locator('#municipal-realtime-rows .municipal-arrival').first().waitFor({timeout:15000});
+    assert.deepEqual(await sheet.locator('#municipal-realtime-rows .municipal-code').allTextContents(),['101']);
+    assert.deepEqual(arrivalQueries.at(-1),{stop:'14784087',routes:'101'});
+    await sheet.locator('#municipal-stop-schedules .municipal-arrival').nth(2).waitFor({timeout:15000});
+    assert.deepEqual(await sheet.locator('#municipal-stop-schedules .municipal-code').allTextContents(),['101','101','101']);
+    await sheet.locator('.gps-bus-pin').first().waitFor({state:'attached',timeout:20000});
+    assert.deepEqual(await sheet.locator('.gps-bus-code').allTextContents(),['101']);
     assert.equal(gpsRequests.at(-1),'101');
+    assert.deepEqual(await sheet.locator('.municipal-stop-marker').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-stop-id'))),['14784087']);
+    assert.equal(await sheet.locator('.municipal-direction-list').count(),0);
+    await sheet.locator('#body [data-back]').click();
+    await sheet.locator('.municipal-detail-title').getByText('Av. Campus Principal').waitFor();
+    await combined.waitForFunction(()=>new URL(location.href).searchParams.get('linha')===null);
     await sheet.locator('#body [data-back]').click();
     await sheet.locator('#q').waitFor({state:'visible'});
     assert.match(await sheet.locator('#list .bus-line-group').first().innerText(),/Internos/);
