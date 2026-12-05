@@ -28,7 +28,9 @@ test('a aba Ônibus substitui Interno sem acrescentar quinta aba no Hub',async()
   assert.doesNotMatch(interno,/UFMG \+ BH ·/);
   assert.match(interno,/FILTER_MODES=\['all','internal','external'\]/);
   assert.match(interno,/external:'Municipais'/);
-  assert.ok(interno.indexOf("Internos <small>")<interno.indexOf("Municipais <small>"));
+  const list=interno.slice(interno.indexOf('function combinedLineRows(){'),interno.indexOf('function linesList(){'));
+  assert.ok(list.indexOf('>Internos</h3>')>=0);
+  assert.ok(list.indexOf('>Municipais</h3>')>list.indexOf('>Internos</h3>'));
   assert.doesNotMatch(interno,/data-map-mode="external"/);
   assert.doesNotMatch(interno,/>Externos|>Externas/);
   assert.match(interno,/hub:onibus:unified-selection/);
