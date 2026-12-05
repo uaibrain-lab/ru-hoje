@@ -183,6 +183,11 @@ i{font-style:normal;font-size:14px;font-weight:400}
 @media(min-width:760px){#map-source-switch{top:12px}#map-data-status{top:61px}}
 @media(max-width:759px){#map-basemap-notice{top:calc(148px + env(safe-area-inset-top,0px))}}
 .interno-stop{transition:opacity .1s}
+.route-trace-base,.route-trace-flow{pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+.route-trace-flow{animation:route-flow 2.4s linear infinite}
+@keyframes route-flow{from{stroke-dashoffset:0}to{stroke-dashoffset:-24}}
+.route-trace-approximate{stroke-dasharray:3 5}
+.route-map-caption{margin:4px 0 8px;font-size:11px;color:var(--mut)}
 .gps-bus-pin{width:46px;height:43px;display:flex;flex-direction:column;align-items:center;
   gap:1px;filter:drop-shadow(0 3px 4px #0005);pointer-events:auto}
 .gps-bus-shape{width:28px;height:29px;display:grid;place-items:center;
@@ -613,6 +618,7 @@ const walk=d=>Math.max(1,Math.round(d/80));
 
 let cat=dow()===6?'sabado':'diasUteis',tab='pontos',q='',view={t:'home'},hist=[],near={s:'loading'},sheetState=innerWidth>=760?'full':'mid';
 let mapMode='all',externalStops=null,externalPatterns=null,externalMapInflight=null;
+let externalShapes=null,externalShapesInflight=null,traceRevision=0;
 const FILTER_MODES=['all','internal','external'];
 const FILTER_LABELS={all:'Todos',internal:'Internos',external:'Municipais'};
 // O filtro de Linhas é independente da visibilidade de camadas no mapa.
@@ -807,7 +813,7 @@ function municipalStopView(id,code=null){
     '<h3 id="municipal-timetable-title">Próximos horários programados</h3>'+
     '<div id="municipal-stop-schedules" role="status" aria-live="polite">'+
     '<p class="note">Consultando horários deste ponto…</p></div>'+
-    (selected?'':'<h3>Linhas que atendem ao ponto</h3>'+
+    (selected?contextualDirectionSelector():'<h3>Linhas que atendem ao ponto</h3>'+
     '<div id="municipal-stop-routes" class="municipal-arrivals">'+
     '<p class="note">Carregando linhas municipais…</p></div>');
 }
@@ -818,9 +824,20 @@ function municipalLinePatterns(code){
     Array.isArray(p.stops)&&p.stops.length)
     .sort((a,b)=>(Number(b.tripCount)||0)-(Number(a.tripCount)||0));
 }
-function selectedMunicipalPattern(code=view.code){
+function contextualMunicipalPatterns(code=view.code){
   const variants=municipalLinePatterns(code);
+  return pointLineCode()?variants.filter(p=>p.stops.some(id=>String(id)===municipalPointId())):variants;
+}
+function selectedMunicipalPattern(code=view.code){
+  const variants=contextualMunicipalPatterns(code);
   return variants.find(p=>String(p.id)===String(view.pattern))||variants[0];
+}
+function contextualDirectionSelector(){
+  const variants=contextualMunicipalPatterns();
+  if(variants.length<=1)return '';
+  const active=selectedMunicipalPattern()?.id;
+  return '<div class="route-map-caption">Percurso no mapa</div><div class="municipal-direction-list" role="group" aria-label="Percurso no mapa">'+
+    variants.slice(0,12).map((p,i)=>'<button type="button" data-point-map-pattern="'+esc(p.id)+'" aria-pressed="'+String(String(active)===String(p.id))+'">'+esc(p.headsign||'Percurso '+(i+1))+'</button>').join('')+'</div>';
 }
 function municipalLineView(code){
   const route=externalRoutes.find(r=>r.code.toUpperCase()===String(code).toUpperCase());
@@ -1311,7 +1328,7 @@ function pickQuickTab(t){
 }
 
 // O mapa é progressivo: Leaflet local, rotas e horários disponíveis sem tiles.
-let map=null,route=null,sel=null,usr=null;
+let map=null,route=null,sel=null,usr=null,routeTrace=null;
 const mapStatus=message=>{const n=document.getElementById('map-data-status');if(n)n.textContent=message};
 const activeLineSource=()=>view.t==='line'?'internal':['municipal-line','municipal-line-point'].includes(view.t)?'municipal':null;
 const activeMunicipalCode=()=>activeLineSource()==='municipal'?String(view.code).toUpperCase():null;
@@ -1526,6 +1543,9 @@ if(window.L){
     tiles.redraw();
   });
   route=L.layerGroup().addTo(map);sel=L.layerGroup().addTo(map);usr=L.layerGroup().addTo(map);
+  // Pane dedicado atrás dos pontos (overlayPane=400) e dos veículos (markerPane=600).
+  map.createPane('routeTracePane');map.getPane('routeTracePane').style.zIndex='390';map.getPane('routeTracePane').style.pointerEvents='none';
+  routeTrace=L.layerGroup().addTo(map);
   internalPins=L.layerGroup().addTo(map);municipalPins=L.layerGroup().addTo(map);busPins=L.layerGroup().addTo(map);
   // Todas as 49 paradas, inclusive a Escola de Música (Ida), compartilham
   // exatamente o mesmo raio e cores. A categoria não altera o desenho.
@@ -1595,7 +1615,7 @@ function syncSelectionLayers(){
   const source=view.t.startsWith('municipal-')?'municipal':
     view.t==='near'?near.list?.[0]?.source:['stop','line'].includes(view.t)?'internal':null;
   const visible=source==='internal'?visibleInternal():source==='municipal'?visibleMunicipal():false;
-  for(const layer of [route,sel]){
+  for(const layer of [route,sel,routeTrace].filter(Boolean)){
     if(visible&&!map.hasLayer(layer))layer.addTo(map);
     if(!visible&&map.hasLayer(layer))map.removeLayer(layer);
   }
@@ -1607,6 +1627,54 @@ function selectNear(){
   if(t.source==='internal')select(t.id);
   else L.circleMarker(t.coords,{radius:13,color:'#7556c9',weight:3,fill:false,interactive:false,className:'municipal-selected-marker'}).addTo(sel);
   syncSelectionLayers();
+}
+// A geometria segue a ordem de viagem, nunca a ordem dos pontos na tela.
+function validTraceCoords(raw){
+  return Array.isArray(raw)?raw.filter(p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(+p[0])&&Number.isFinite(+p[1])&&Math.abs(+p[0])<=90&&Math.abs(+p[1])<=180).map(p=>[+p[0],+p[1]]):[];
+}
+function drawRouteTrace(coords,color,approximate=false){
+  if(!routeTrace||coords.length<2)return;
+  const shared={pane:'routeTracePane',interactive:false,bubblingMouseEvents:false,color};
+  L.polyline(coords,{...shared,weight:3,opacity:.35,className:'route-trace-base'+(approximate?' route-trace-approximate':'')}).addTo(routeTrace);
+  // Um ciclo avança exatamente o comprimento do padrão (8+16 px).
+  // Offset negativo desloca o traço no sentido da ordem das coordenadas.
+  L.polyline(coords,{...shared,weight:3,opacity:.78,dashArray:'8 16',className:'route-trace-flow'}).addTo(routeTrace);
+}
+async function loadMunicipalShapes(){
+  if(externalShapes)return externalShapes;
+  if(externalShapesInflight)return externalShapesInflight;
+  externalShapesInflight=(async()=>{
+    try{
+      const response=await fetch('/externo/catalog/shapes.json',{cache:'force-cache',signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error('SHAPES_UNAVAILABLE');
+      const data=await response.json();
+      if(!data||typeof data!=='object'||Array.isArray(data))throw Error('SHAPES_INVALID');
+      externalShapes=data;return data;
+    }catch{return null}
+    finally{externalShapesInflight=null}
+  })();
+  return externalShapesInflight;
+}
+function drawMunicipalTrace(){
+  const revision=++traceRevision;
+  if(!routeTrace)return;
+  routeTrace.clearLayers();
+  if(activeLineSource()!=='municipal')return;
+  const pattern=selectedMunicipalPattern();
+  if(!pattern)return;
+  const color='#7556c9';
+  const stops=validTraceCoords((pattern.stops||[]).map(id=>externalStops?.[id]?.slice(1,3)));
+  const finish=shapes=>{
+    if(revision!==traceRevision||activeLineSource()!=='municipal'||selectedMunicipalPattern()?.id!==pattern.id)return;
+    const official=validTraceCoords(pattern.shape&&shapes?.[pattern.shape]);
+    routeTrace.clearLayers();
+    // Sem geometria oficial, usar ligação aproximada entre paradas ordenadas,
+    // sem simular que conhecemos as ruas; base pontilhada diferencia o traçado.
+    drawRouteTrace(official.length>=2?official:stops,color,official.length<2);
+  };
+  if(!pattern.shape){finish(null);return}
+  if(externalShapes){finish(externalShapes);return}
+  void loadMunicipalShapes().then(finish);
 }
 function lineStops(){
   if(view.t==='line')return [...new Set(byId(view.id)?.itinerarioParadasIds||[])].filter(id=>S[id]).map(id=>({id,coords:S[id].coordenadas}));
@@ -1625,6 +1693,7 @@ function focusSelectedLine(){
   focus(trajectory?.length?trajectory:stops.map(p=>p.coords),16);
 }
 function apply(){if(route)route.clearLayers();if(sel)sel.clearLayers();
+  traceRevision++;if(routeTrace)routeTrace.clearLayers();
   syncLineScope();
   if(view.t!=='home')setExpanded(true);else syncSheet();
   render();
@@ -1635,9 +1704,10 @@ function apply(){if(route)route.clearLayers();if(sel)sel.clearLayers();
       radius:13,color:'#7556c9',weight:3,fill:false,interactive:false,className:'municipal-selected-marker'
     }).addTo(sel);focus([[+p[1],+p[2]]])}
   }
+  if(activeLineSource()==='municipal')drawMunicipalTrace();
   if(view.t==='municipal-line')focusSelectedLine();
   if(view.t==='line'){const l=byId(view.id);
-    if(route){L.polyline(l.coordenadasTrajeto,{color:l.corHex,weight:6,opacity:.9,interactive:false,className:'internal-selected-marker'}).addTo(route);
+    if(route){drawRouteTrace(validTraceCoords(l.coordenadasTrajeto),l.corHex);
       for(const p of lineStops())L.circleMarker(p.coords,{radius:6,color:l.corHex,weight:3,fillColor:'#fff',fillOpacity:1,className:'interno-stop internal-line-stop'})
         .on('add',function(){this.getElement()?.setAttribute('data-stop-id',String(p.id))})
         .addTo(route).bindTooltip(stopName(S[p.id])).on('click',()=>go({t:'stop',id:p.id}));}
@@ -1713,6 +1783,11 @@ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
    else if(d.extStop){void openMunicipal('stop',d.extStop)}
   else if(d.externoCode){if(view.t!=='municipal-line-point')void openMunicipal('line',d.externoCode,{stop:municipalPointId()})}
   else if(d.municipalPattern){view.pattern=d.municipalPattern;apply()}
+  else if(d.pointMapPattern&&pointLineCode()&&contextualMunicipalPatterns().some(p=>String(p.id)===d.pointMapPattern)){
+    view.pattern=d.pointMapPattern;
+    for(const item of el.querySelectorAll('[data-point-map-pattern]'))item.setAttribute('aria-pressed',String(item.dataset.pointMapPattern===view.pattern));
+    drawMunicipalTrace();
+  }
   else if(d.lineFilterMode!==undefined){changeLineFilter(d.lineFilterMode);}
   else if(d.externalMore!==undefined){externalExpanded=true;repaintLineList()}
   else if(d.externalRetry!==undefined)void loadExternalLines(true);
