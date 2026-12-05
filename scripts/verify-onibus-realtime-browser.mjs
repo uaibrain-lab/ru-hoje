@@ -90,7 +90,8 @@ try{
   await live.waitFor({timeout:25000});
   const rendered=await frame.locator('#municipal-realtime-rows').innerText();
   assert.match(rendered,new RegExp(routeCode.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
-  assert.match(rendered,/GTFS \+ atraso informado pela SUMOB/);
+  assert.match(rendered,/Chegada prevista|Partida prevista/);
+  assert.doesNotMatch(rendered,/GTFS|ETA/);
   assert.ok(rendered.includes(etaClock),'Hora GTFS + atraso incorreta: '+rendered);
   assert.ok(workerCalls>=1);
   assert.deepEqual(errors,[],'Erros JavaScript durante junção SUMOB-GTFS');
