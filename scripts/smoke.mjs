@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import {gzipSync} from 'node:zlib';
+import {shardForStop} from '../public/assets/municipal-schedules.js';
 import {chromium} from 'playwright';
 import {isNonOperatingDay} from '../public/assets/date-availability.js';
 import {createPreviewServer} from './preview-local.mjs';
@@ -678,7 +680,7 @@ try {
   }finally{await narrowDesignContext.close()}
   // Integração real de eventos: clicar linha municipal na lista unificada
   // abre a MESMA linha no iframe externo (dados 100% sintéticos do teste).
-  const combinedCtx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const combinedCtx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',geolocation:{latitude:-19.8694,longitude:-43.9672},permissions:['geolocation']});
   await combinedCtx.addInitScript(()=>{
     try{localStorage.setItem('ruhoje:restaurant:v1','setorial-i')}catch{}
   });
@@ -687,7 +689,7 @@ try {
     await combined.route('https://tile.openstreetmap.org/**',route=>route.abort());
     await combined.route('**/externo/catalog/manifest.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:2,stops:2,stopTimeRows:4,
+      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:2,stops:3,stopTimeRows:5,
         feedStartDate:'20260101',feedEndDate:'20261231'})
     }));
     await combined.route('**/externo/catalog/routes.json',route=>route.fulfill({
@@ -700,20 +702,31 @@ try {
       status:200,contentType:'application/json',
       body:JSON.stringify({
         '14784087':['Av. Campus Principal',-19.8694,-43.9672],
-        '14784088':['Av. Centro',-19.8697,-43.9676]
+        '14784088':['Av. Centro',-19.8697,-43.9676],
+        '14784089':['Av. Outra Linha',-19.8692,-43.9674]
       })
     }));
     await combined.route('**/externo/catalog/patterns.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify([{id:'p-qa',route:'R1',stops:['14784087','14784088']}])
+      body:JSON.stringify([{id:'p-qa',route:'R1',stops:['14784087','14784088']},{id:'p-other',route:'R2',stops:['14784089','14784088']}])
     }));
-    await combined.route('**/__hub_gps?**',route=>route.fulfill({
-      status:200,contentType:'application/json',
-      body:JSON.stringify({available:true,source:'GTFS_RT',
-        fetchedAt:new Date().toISOString(),
-        records:[{routeId:'101',vehicleId:'qa-vehicle-1',
-          latitude:-19.8694,longitude:-43.9672,lastGpsFixAt:new Date().toISOString()}]})
-    }));
+    const gpsRequests=[];
+    const pointTripRows=gzipSync(JSON.stringify({'14784087':[['qa-trip-1','R1','S1',5,36000,35000]]}));
+    const pointShard=shardForStop('14784087')+'.json.gz';
+    await combined.route('**/externo/catalog/rt-trips/index.json',route=>route.fulfill({json:{schema:1,buckets:256,version:'synthetic-qa',validThrough:'20261231',sizes:{[pointShard]:pointTripRows.byteLength}}}));
+    await combined.route('**/externo/catalog/rt-trips/'+pointShard+'?*',route=>route.fulfill({status:200,body:pointTripRows,contentType:'application/gzip'}));
+    await combined.route('**/externo/catalog/arrivals/calendar.json',route=>route.fulfill({json:{services:{S1:{start_date:'20260101',end_date:'20261231',monday:'1',tuesday:'1',wednesday:'1',thursday:'1',friday:'1',saturday:'1',sunday:'1'}},exceptions:{}}}));
+    await combined.route('**/__hub_gps?**',route=>{
+      gpsRequests.push(new URL(route.request().url()).searchParams.get('routes'));
+      const position={latitude:-19.8694,longitude:-43.9672,lastGpsFixAt:new Date().toISOString()};
+      // Resposta deliberadamente inclui veículos alheios, para provar filtro local.
+      return route.fulfill({status:200,contentType:'application/json',
+        body:JSON.stringify({available:true,source:'GTFS_RT',fetchedAt:new Date().toISOString(),
+          records:[{...position,routeId:'101',vehicleId:'qa-vehicle-1',tripId:'qa-trip-1',currentStopSequence:3},
+            {...position,routeId:'101',vehicleId:'qa-vehicle-other-trip',tripId:'wrong-trip'},
+            {...position,routeId:'101',vehicleId:'qa-vehicle-passed',tripId:'qa-trip-1',currentStopSequence:6},
+            {...position,routeId:'901',vehicleId:'qa-vehicle-other-line',tripId:'other-line'}]})});
+    });
     await combined.route('**/externo/',route=>route.fulfill({
       status:200,contentType:'text/html',
       body:'<!doctype html><html data-app-mode="free-static"><head><title>Externo QA</title></head><body>'+
@@ -741,7 +754,8 @@ try {
     await internalEye.click();
     assert.equal(await internalEye.getAttribute('aria-pressed'),'true');
     await sheet.locator('.gps-bus-pin').first().waitFor({state:'attached',timeout:15000});
-    assert.equal(await sheet.locator('.gps-bus-pin').count(),1);
+    await sheet.locator('.gps-bus-pin').nth(3).waitFor({state:'attached',timeout:15000});
+    assert.equal(await sheet.locator('.gps-bus-pin').count(),4);
     // Mobile compacto real: a aba deve continuar utilizável mesmo dentro do
     // iframe do Hub, que tem largura interna menor que a tela de 320 px.
     await combined.setViewportSize({width:320,height:740});
@@ -785,6 +799,26 @@ try {
     assert.equal(await sheet.locator('.municipal-direction-list').count(),1);
     assert.equal(await sheet.locator('[data-municipal-pattern]').count(),1);
     assert.equal(await sheet.locator('[data-municipal-list]').count(),0);
+    assert.equal(await sheet.locator('.interno-stop').count(),0);
+    assert.deepEqual((await sheet.locator('.municipal-stop-marker').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-stop-id')))).sort(),['14784087','14784088']);
+    await sheet.locator('.gps-bus-pin').nth(2).waitFor({state:'attached',timeout:20000});
+    assert.deepEqual(await sheet.locator('.gps-bus-code').allTextContents(),['101','101','101']);
+    assert.equal(gpsRequests.at(-1),'101');
+    // Ponto simulado coincide com a primeira parada; deve aparecer na área útil.
+    const focused=await sheet.locator('.municipal-stop-marker[data-stop-id="14784087"]').evaluate(n=>{
+      const r=n.getBoundingClientRect(),map=document.querySelector('#map').getBoundingClientRect(),panel=document.querySelector('#sheet').getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2,left:map.left,right:map.right,top:map.top,bottom:Math.min(map.bottom,panel.top)};
+    });
+    assert.ok(focused.x>=focused.left&&focused.x<=focused.right&&focused.y>=focused.top&&focused.y<=focused.bottom,'Parada mais próxima fora da área útil: '+JSON.stringify(focused));
+    await sheet.locator('#body [data-back]').click();
+    await sheet.locator('[data-line-filter-mode="all"]').waitFor({state:'visible'});
+    assert.equal(await sheet.locator('.interno-stop').count(),49);
+    assert.equal(await internalEye.getAttribute('aria-pressed'),'true');
+    assert.equal(await municipalEye.getAttribute('aria-pressed'),'true');
+    const internalLine=sheet.locator('#bus-lines-list [data-line]').first();
+    await internalLine.click();
+    assert.ok(await sheet.locator('.internal-line-stop').count()>0);
+    assert.equal(await sheet.locator('.interno-stop:not(.internal-line-stop),.municipal-stop-marker,.gps-bus-pin').count(),0);
     await sheet.locator('#body [data-back]').click();
     await sheet.locator('[data-line-filter-mode="all"]').waitFor({state:'visible'});
     assert.equal(await sheet.locator('[data-line-filter-mode="all"]').getAttribute('aria-pressed'),'true');
@@ -806,6 +840,9 @@ try {
     assert.equal(await sheet.locator('#map-point-legend').isVisible(),true);
     assert.equal(await sheet.locator('[data-municipal-list]').count(),0);
     assert.doesNotMatch(await sheet.locator('#body').innerText(),/Identificação|internos primeiro|GTFS|ETA/);
+    await sheet.locator('.gps-bus-pin').first().waitFor({state:'attached',timeout:20000});
+    assert.deepEqual(await sheet.locator('.gps-bus-code').allTextContents(),['101'],'Somente viagem que passa neste ponto e ainda não passou');
+    assert.equal(gpsRequests.at(-1),'101');
     await sheet.locator('#body [data-back]').click();
     await sheet.locator('#q').waitFor({state:'visible'});
     assert.match(await sheet.locator('#list .bus-line-group').first().innerText(),/Internos/);
