@@ -803,6 +803,7 @@ function municipalStopView(id,code=null){
     '<section id="municipal-stop-realtime" class="municipal-realtime" aria-label="Chegadas previstas em tempo real" hidden>'+
     '<h3>Chegadas em tempo real</h3><div id="municipal-realtime-rows" class="municipal-arrivals"></div>'+
     '<small>Previsões da SUMOB</small></section>'+
+    (selected?'<p id="point-line-live-status" class="note" role="status">Carregando previsão…</p>':'')+
     '<h3 id="municipal-timetable-title">Próximos horários programados</h3>'+
     '<div id="municipal-stop-schedules" role="status" aria-live="polite">'+
     '<p class="note">Consultando horários deste ponto…</p></div>'+
@@ -1062,6 +1063,7 @@ async function populateMunicipalRealtime(id){
     // valid prediction. Accessibility cannot justify displaying wrong times.
     section.hidden=true;
     rows.replaceChildren();
+    const status=document.getElementById('point-line-live-status');if(status){status.hidden=false;status.textContent='Previsão em tempo real indisponível.';}
     const heading=document.getElementById('municipal-timetable-title');
     if(heading)heading.textContent='Próximos horários programados';
     return;
@@ -1070,18 +1072,19 @@ async function populateMunicipalRealtime(id){
   // a keyboard or screen reader. A subsequent refresh will update the rows.
   if(rows.contains(document.activeElement))return;
   section.hidden=false;
+  const status=document.getElementById('point-line-live-status');if(status)status.hidden=true;
   const heading=document.getElementById('municipal-timetable-title');
   if(heading)heading.textContent='Horários programados';
   rows.innerHTML=found.slice(0,9).map(item=>{
     const minutes=Math.max(0,Math.ceil((item.time-Date.now())/60000));
     const clock=new Date(item.time).toLocaleTimeString('pt-BR',{
       timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
-    return '<button type="button" class="municipal-arrival" data-externo-code="'+esc(item.route.code)+'">'+
+    return (lineCode?'<div class="municipal-arrival">':'<button type="button" class="municipal-arrival" data-externo-code="'+esc(item.route.code)+'">')+
       '<span class="municipal-code">'+esc(item.route.code)+'</span>'+
       '<span class="municipal-destination">'+esc(item.route.name||'Linha municipal')+
       '<small>'+(item.type==='departure'?'Partida prevista':'Chegada prevista')+
       ' · '+clock+'</small></span>'+
-      '<span class="municipal-time">'+(minutes===0?'agora':minutes+' min')+'</span></button>';
+      '<span class="municipal-time">'+(minutes===0?'agora':minutes+' min')+'</span>'+(lineCode?'</div>':'</button>');
   }).join('');
 }
 async function populateMunicipalStop(id){
@@ -1124,12 +1127,12 @@ async function refreshMunicipalSchedules(id){
     target.innerHTML=result.expired?
       '<p class="note">Horários desatualizados. Consulte novamente mais tarde.</p>':
       rows.length?'<div class="municipal-arrivals">'+rows.slice(0,12).map(r=>
-        '<button type="button" class="municipal-arrival" data-externo-code="'+esc(r.code)+'">'+
+        (lineCode?'<div class="municipal-arrival">':'<button type="button" class="municipal-arrival" data-externo-code="'+esc(r.code)+'">')+
         '<span class="municipal-code">'+esc(r.code)+'</span>'+
         '<span class="municipal-destination">'+esc(r.destination||'Destino não informado')+'</span>'+
         '<span class="municipal-time">'+
         new Date(r.at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})+
-        '</span></button>').join('')+'</div>':
+        '</span>'+(lineCode?'</div>':'</button>')).join('')+'</div>':
       '<p class="note">Nenhum horário programado nas próximas cinco horas neste ponto.</p>';
   }catch{
     if(target.isConnected&&pointContextKey()===context)
@@ -1138,7 +1141,7 @@ async function refreshMunicipalSchedules(id){
 
 }
 async function openMunicipal(kind,value,{announce=true,stop=null}={}){
-  const id=String(value||'');
+  const id=String(value||''),origin=view;
   if(kind==='stop'){
     if(!/^[0-9]{1,20}$/.test(id))return;
     if(!externalStops)await loadMapMunicipal();
@@ -1149,6 +1152,7 @@ async function openMunicipal(kind,value,{announce=true,stop=null}={}){
     if(!externalRoutes.some(r=>r.code.toUpperCase()===id.toUpperCase()))return;
     if(!externalStops)await loadMapMunicipal();
   }else return;
+  if(announce&&view!==origin)return;
   const point=kind==='line'&&stop?String(stop):null;
   if(point&&(!externalStops?.[point]||!municipalLinePatterns(id).some(p=>p.stops?.includes(point))))return;
   if(view.t==='municipal-'+kind&&String(kind==='line'?view.code:view.id)===id&&!point)return;
@@ -1455,10 +1459,11 @@ async function updateGpsNearMap(marked){
       const rotate=angle===null?'':' style="transform:rotate('+angle+'deg)"';
       const html='<span class="gps-bus-pin"><span class="gps-bus-shape"'+rotate+'>'+"<svg viewBox=\"0 0 24 28\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><rect x=\"4\" y=\"2.5\" width=\"16\" height=\"23\" rx=\"4\" fill=\"#fff\"/><rect x=\"6.4\" y=\"5.3\" width=\"11.2\" height=\"7.3\" rx=\"2\" fill=\"#087d69\"/><path d=\"M7 15.3h10v4H7z\" fill=\"#b1e8d9\"/><circle cx=\"7.5\" cy=\"22\" r=\"1.5\" fill=\"#087d69\"/><circle cx=\"16.5\" cy=\"22\" r=\"1.5\" fill=\"#087d69\"/></svg>"+
         '</span><span class="gps-bus-code">'+esc(code)+'</span></span>';
-      L.marker([lat,lon],{icon:L.divIcon({className:'',html,
+      const marker=L.marker([lat,lon],{icon:L.divIcon({className:'',html,
         iconSize:[46,43],iconAnchor:[23,21]})}).addTo(busPins)
         .bindTooltip('Ônibus municipal '+code+' · Atualizado há '+Math.round(age)+
           ' s atrás'+(angle===null?' · direção não informada':''));
+      if(stopScope&&!scopedCode)marker.on('click',()=>{if(municipalPointId()===stopScope)void openMunicipal('line',code,{stop:stopScope})});
     }
     if(pointLineCode()&&!pointGpsFramed&&vehicleCoords.length){
       const p=externalStops?.[municipalPointId()];
