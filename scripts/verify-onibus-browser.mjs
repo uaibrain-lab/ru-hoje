@@ -68,6 +68,8 @@ try {
       const frame=page.frameLocator('#interno-frame');
       await frame.locator('#map-point-legend').waitFor({timeout:30000});
       await frame.locator('.municipal-detail-title').waitFor({timeout:30000});
+      assert.equal(await frame.locator('[data-municipal-list]').count(),0);
+      assert.doesNotMatch(await frame.locator('#body').innerText(),/Identificação|internos primeiro|\bGTFS\b|\bETA\b/i);
       if(width===390){
         const alertNotice=frame.locator('#service-alert-notification');
         await alertNotice.waitFor({state:'visible',timeout:20000});
@@ -81,8 +83,9 @@ try {
         const txt=await frame.locator('#municipal-realtime-rows').innerText();
         assert.match(txt,/51/);
         assert.match(txt,/Chegada prevista/);
-        assert.match(txt,/SUMOB/);
-        assert.match(await frame.locator('#municipal-timetable-title').innerText(),/tabela/);
+        assert.match(await frame.locator('#municipal-stop-realtime').innerText(),/Previsões da SUMOB/);
+        assert.doesNotMatch(txt,/GTFS|SUMOB|\bETA\b/);
+        assert.equal(await frame.locator('#municipal-timetable-title').innerText(),'Horários programados');
         // A live ETA must refresh even when a passenger has an arrival
         // button focused; the button itself must NOT be replaced.
         const firstETA=frame.locator('#municipal-realtime-rows .municipal-arrival').first();
@@ -169,6 +172,21 @@ try {
       const firstGroup=await frame.locator('.bus-line-group').first().textContent();
       assert.match(firstGroup||'',/Internos/,
         'Linhas internas precisam aparecer no topo');
+      const days=frame.locator('.internal-transport-group .internal-day-filter');
+      assert.equal(await days.count(),1);
+      assert.equal(await days.locator('button').count(),3);
+      assert.equal(await frame.locator('[data-cat][aria-pressed="true"]').count(),1);
+      const dayGeometry=await days.evaluate(n=>{
+        const title=n.previousElementSibling.getBoundingClientRect(),r=n.getBoundingClientRect();
+        const button=n.querySelector('button'),s=getComputedStyle(button);
+        return {titleBottom:title.bottom,top:r.top,font:parseFloat(s.fontSize),height:button.getBoundingClientRect().height};
+      });
+      assert.ok(dayGeometry.top>=dayGeometry.titleBottom-1);
+      assert.ok(dayGeometry.font<=12&&dayGeometry.height<44);
+      const municipalBefore=await frame.locator('#bus-lines-list [data-externo-code]').count();
+      await days.locator('[data-cat="sabado"]').click();
+      assert.equal(await days.locator('[data-cat="sabado"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await frame.locator('#bus-lines-list [data-externo-code]').count(),municipalBefore);
       const filters=frame.locator('[data-line-filter-mode]');
       assert.equal(await filters.count(),3,
         'O filtro explícito deve oferecer Todas, Internos e Municipais');
@@ -182,11 +200,13 @@ try {
       assert.equal(await frame.locator('[data-line-filter-mode="external"]')
         .getAttribute('aria-pressed'),'true');
       assert.match(await frame.locator('.bus-line-group').first().textContent()||'',/Municipais/);
+      assert.equal(await frame.locator('[data-cat]').count(),0,'Dias internos não pertencem às linhas municipais');
       await frame.locator('[data-line-filter-mode="all"]').click();
       assert.match(await frame.locator('.bus-line-group').first().textContent()||'',/Internos/);
       await frame.locator('#quick-pontos').click();
       assert.equal(await frame.locator('#q').count(),1);
       assert.equal(await frame.locator('#line-q').count(),0);
+      assert.equal(await frame.locator('#list .internal-transport-group .internal-day-filter').count(),1);
       assert.deepEqual(errors,[],
         'Erros JS impediram carregar a interface unificada');
       await page.goto(new URL('/externo/?ponto=14791950',base).href,
