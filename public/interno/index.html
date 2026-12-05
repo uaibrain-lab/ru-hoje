@@ -419,7 +419,9 @@ i{font-style:normal;font-size:14px;font-weight:400}
 .municipal-arrivals{display:grid;gap:8px;margin:0 0 14px}
 .municipal-arrival{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);text-align:left;width:100%;min-height:54px}
 .municipal-code{flex:none;min-width:46px;border-radius:9px;padding:7px 5px;text-align:center;font-size:12px;font-weight:850;color:#fff;background:#7556c9}
-.municipal-destination{min-width:0;flex:1;overflow-wrap:anywhere;font-size:12.5px;line-height:1.35}
+.municipal-destination{min-width:0;flex:1;overflow-wrap:anywhere;font-size:12.5px;line-height:1.35;display:block}
+.municipal-destination small{display:block;margin-top:3px;font-size:11px;line-height:1.4;color:var(--mut);white-space:normal;overflow-wrap:anywhere}
+.municipal-arrival .municipal-time{white-space:nowrap;align-self:center}
 .municipal-time{flex:none;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
 .municipal-direction-list{display:flex;gap:7px;overflow:auto;max-width:100%;scrollbar-width:thin;margin:10px 0 15px}
 .municipal-direction-list button{flex:none;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:8px 12px;background:var(--bg);color:var(--mut);font-size:12px}
@@ -616,6 +618,7 @@ const FILTER_LABELS={all:'Todos',internal:'Internos',external:'Municipais'};
 // O filtro de Linhas é independente da visibilidade de camadas no mapa.
 
 let internalPins=null,municipalPins=null,busPins=null,gpsLast=0,gpsBusy=false,gpsCount=0;
+let lineScope='',lineLayerVisible=true,gpsScopeVersion=0,userCoords=null,locationRequest=null,autoLocationStarted=false;
 
 let lineFilter='all',lineQuery='',externalRoutes=[],externalState='idle',externalExpanded=false,
   externalLastCheck=0,externalInflight=null;
@@ -801,10 +804,14 @@ function municipalLinePatterns(code){
     Array.isArray(p.stops)&&p.stops.length)
     .sort((a,b)=>(Number(b.tripCount)||0)-(Number(a.tripCount)||0));
 }
+function selectedMunicipalPattern(code=view.code){
+  const variants=municipalLinePatterns(code);
+  return variants.find(p=>String(p.id)===String(view.pattern))||variants[0];
+}
 function municipalLineView(code){
   const route=externalRoutes.find(r=>r.code.toUpperCase()===String(code).toUpperCase());
   const variants=municipalLinePatterns(code);
-  const selected=variants.find(p=>String(p.id)===String(view.pattern))||variants[0];
+  const selected=selectedMunicipalPattern(code);
   const active=selected?.id,stops=(selected?.stops||[]).filter(id=>externalStops?.[id]);
   return '<div class="municipal-detail-head">'+municipalBack+'<div>'+
     '<span class="municipal-kind">Linha municipal</span>'+
@@ -1285,21 +1292,33 @@ function pickQuickTab(t){
 // O mapa é progressivo: Leaflet local, rotas e horários disponíveis sem tiles.
 let map=null,route=null,sel=null,usr=null;
 const mapStatus=message=>{const n=document.getElementById('map-data-status');if(n)n.textContent=message};
-const visibleInternal=()=>mapMode==='all'||mapMode==='internal';
-const visibleMunicipal=()=>mapMode==='all'||mapMode==='external';
+const activeLineSource=()=>view.t==='line'?'internal':view.t==='municipal-line'?'municipal':null;
+const activeMunicipalCode=()=>view.t==='municipal-line'?String(view.code).toUpperCase():null;
+const visibleInternal=()=>activeLineSource()?activeLineSource()==='internal'&&lineLayerVisible:mapMode==='all'||mapMode==='internal';
+const visibleMunicipal=()=>activeLineSource()?activeLineSource()==='municipal'&&lineLayerVisible:mapMode==='all'||mapMode==='external';
+function syncLineScope(){
+  const next=activeLineSource()?view.t+':'+String(view.id||view.code):'';
+  if(next!==lineScope){
+    lineScope=next;lineLayerVisible=true;gpsScopeVersion++;gpsLast=0;gpsCount=0;
+    if(busPins)busPins.clearLayers();
+  }
+  syncMapLayerButtons();
+}
 function syncMapLayerButtons(){
   for(const [source,visible] of [['internal',visibleInternal()],['municipal',visibleMunicipal()]]){
     const button=document.getElementById(source==='internal'?'toggle-internal-points':'toggle-municipal-points');
     const noun=source==='internal'?'internos':'municipais';
+    const outside=!!activeLineSource()&&activeLineSource()!==source;
     button.setAttribute('aria-pressed',String(visible));
-    button.title=(visible?'Ocultar':'Exibir')+' pontos '+noun;
+    button.setAttribute('aria-disabled',String(outside));
+    button.title=outside?'Volte à lista para ver outros pontos':(visible?'Ocultar':'Exibir')+' pontos '+noun;
     button.setAttribute('aria-label',button.title);
   }
 }
 function renderTransportMap(){
   if(!map||!internalPins||!municipalPins)return;
   syncSelectionLayers();
-  if(visibleInternal()){
+  if(visibleInternal()&&!activeLineSource()){
     if(!map.hasLayer(internalPins))internalPins.addTo(map);
   }else if(map.hasLayer(internalPins))map.removeLayer(internalPins);
   municipalPins.clearLayers();
@@ -1311,16 +1330,19 @@ function renderTransportMap(){
   if(!map.hasLayer(municipalPins))municipalPins.addTo(map);
   if(busPins&&!map.hasLayer(busPins))busPins.addTo(map);
   if(!externalStops){mapStatus('Dados municipais indisponíveis');return}
-  if(map.getZoom()<12){if(busPins)busPins.clearLayers();mapStatus('Aproxime o mapa para visualizar os pontos municipais');return}
+  const scoped=activeLineSource()==='municipal';
+  if(!scoped&&map.getZoom()<12){if(busPins)busPins.clearLayers();mapStatus('Aproxime o mapa para visualizar os pontos municipais');return}
   const bounds=map.getBounds().pad(.13),center=map.getCenter();
+  const stopIds=scoped?new Set((selectedMunicipalPattern()?.stops||[]).map(String)):null;
   const nearby=Object.entries(externalStops).filter(([id,p])=>Array.isArray(p)&&
-    Number.isFinite(+p[1])&&Number.isFinite(+p[2])&&bounds.contains([+p[1],+p[2]]));
+    Number.isFinite(+p[1])&&Number.isFinite(+p[2])&&(scoped?stopIds.has(String(id)):bounds.contains([+p[1],+p[2]])));
   nearby.sort((a,b)=>((+a[1][1]-center.lat)**2+(+a[1][2]-center.lng)**2)-
                      ((+b[1][1]-center.lat)**2+(+b[1][2]-center.lng)**2));
-  const selected=nearby.slice(0,180);
+  const selected=scoped?nearby:nearby.slice(0,180);
   for(const [id,p] of selected){
     L.circleMarker([+p[1],+p[2]],{radius:5.5,color:'#7556c9',
       fillColor:'#7556c9',fillOpacity:.88,weight:1.2,className:'municipal-stop-marker'})
+      .on('add',function(){this.getElement()?.setAttribute('data-stop-id',String(id))})
       .addTo(municipalPins).bindTooltip(String(p[0]||'Ponto municipal'))
       .on('click',()=>{void openMunicipal('stop',id)});
   }
@@ -1361,11 +1383,13 @@ async function updateGpsNearMap(marked){
   if(Date.now()-gpsLast<40000)return;
   const near=new Set(marked.map(x=>x[0]));
   const byId=new Map(externalRoutes.map(r=>[String(r.id),r.code]));
+  const scopedCode=activeMunicipalCode();
+  const scopeVersion=gpsScopeVersion;
   const routeCodes=[];
   for(const p of externalPatterns){
     if(!p.stops?.some(id=>near.has(id)))continue;
     const code=byId.get(String(p.route));
-    if(code&&/^[A-Za-z0-9_.:-]{1,70}$/.test(code)&&!routeCodes.includes(code))routeCodes.push(code);
+    if(code&&(!scopedCode||code.toUpperCase()===scopedCode)&&/^[A-Za-z0-9_.:-]{1,70}$/.test(code)&&!routeCodes.includes(code))routeCodes.push(code);
     if(routeCodes.length>=30)break;
   }
   if(!routeCodes.length){mapStatus('Pontos municipais visíveis · sem linhas GPS nesta área');return}
@@ -1376,12 +1400,12 @@ async function updateGpsNearMap(marked){
     const url=new URL(endpoint,location.href);
     url.searchParams.set('source','GTFS_RT');
     url.searchParams.set('routes',routeCodes.join(','));
-    const response=await fetch(url,{cache:'no-store'});
+    const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw Error('WORKER_UNAVAILABLE');
     const data=await response.json();
     if(data.available!==true||data.source!=='GTFS_RT'||!Array.isArray(data.records))
       throw Error('GPS_UNAVAILABLE');
-    if(!visibleMunicipal())return;
+    if(!visibleMunicipal()||scopeVersion!==gpsScopeVersion)return;
     if(busPins)busPins.clearLayers();
     gpsCount=0;const now=Date.now(),visible=new Set(routeCodes);
     const seen=new Set();
@@ -1409,8 +1433,8 @@ async function updateGpsNearMap(marked){
     mapStatus(gpsCount?
       'GPS ao vivo: '+gpsCount+' ônibus próximos · atualizado agora':
       'Sem posições GPS recentes nesta área · horários por tabela');
-  }catch{mapStatus('GPS temporariamente indisponível · pontos e horários acessíveis')}
-  finally{gpsBusy=false}
+  }catch{if(scopeVersion===gpsScopeVersion)mapStatus('GPS temporariamente indisponível · pontos e horários acessíveis')}
+  finally{gpsBusy=false;if(scopeVersion!==gpsScopeVersion&&visibleMunicipal())renderTransportMap()}
 }
 function changeLineFilter(mode){
   if(!FILTER_MODES.includes(mode))return;
@@ -1422,6 +1446,12 @@ function changeLineFilter(mode){
 }
 function toggleMapLayer(source){
   if(source!=='internal'&&source!=='municipal')return;
+  if(activeLineSource()){
+    if(source!==activeLineSource())return;
+    lineLayerVisible=!lineLayerVisible;gpsScopeVersion++;gpsLast=0;
+    if(busPins)busPins.clearLayers();
+    syncMapLayerButtons();renderTransportMap();return;
+  }
   const internal=source==='internal'?!visibleInternal():visibleInternal();
   const municipal=source==='municipal'?!visibleMunicipal():visibleMunicipal();
   mapMode=internal?(municipal?'all':'internal'):(municipal?'external':'none');
@@ -1490,10 +1520,10 @@ if(window.L){
 }else{
   document.body.classList.add('no-map');
 }
-function focus(pts){if(!map)return;const m=innerWidth<760;
+function focus(pts,maxZoom=17){if(!map||!pts.length)return;const m=innerWidth<760;
   // Considerar a altura final do painel, inclusive durante a animacao de abertura.
   const covered=m?(sh.classList.contains('peek')?108:sh.classList.contains('full')?Math.round(innerHeight*.82):Math.round(Math.min(innerHeight*(view.t==='home'?.42:.55),view.t==='home'?360:480))):0;
-  map.fitBounds(L.latLngBounds(pts),{maxZoom:17,paddingTopLeft:[m?20:375,60],paddingBottomRight:[20,covered+24]})}
+  map.fitBounds(L.latLngBounds(pts),{maxZoom,paddingTopLeft:[m?20:375,60],paddingBottomRight:[20,covered+24]})}
 function syncSelectionLayers(){
   if(!map||!route||!sel)return;
   const source=view.t.startsWith('municipal-')?'municipal':
@@ -1512,7 +1542,24 @@ function selectNear(){
   else L.circleMarker(t.coords,{radius:13,color:'#7556c9',weight:3,fill:false,interactive:false,className:'municipal-selected-marker'}).addTo(sel);
   syncSelectionLayers();
 }
+function lineStops(){
+  if(view.t==='line')return [...new Set(byId(view.id)?.itinerarioParadasIds||[])].filter(id=>S[id]).map(id=>({id,coords:S[id].coordenadas}));
+  if(view.t==='municipal-line')return [...new Set(selectedMunicipalPattern()?.stops||[])].filter(id=>externalStops?.[id]).map(id=>({id,coords:[+externalStops[id][1],+externalStops[id][2]]})).filter(p=>p.coords.every(Number.isFinite));
+  return [];
+}
+function focusSelectedLine(){
+  const stops=lineStops();if(!stops.length)return;
+  const preferred=view.t==='line'&&view.focus?stops.find(p=>p.id===view.focus):null;
+  if(preferred){focus([preferred.coords],16);return}
+  if(userCoords){
+    const closest=stops.reduce((best,p)=>hav(...userCoords,...p.coords)<hav(...userCoords,...best.coords)?p:best);
+    focus([closest.coords],16);return;
+  }
+  const trajectory=view.t==='line'?byId(view.id)?.coordenadasTrajeto:null;
+  focus(trajectory?.length?trajectory:stops.map(p=>p.coords),16);
+}
 function apply(){if(route)route.clearLayers();if(sel)sel.clearLayers();
+  syncLineScope();
   if(view.t!=='home')setExpanded(true);else syncSheet();
   render();
   if(view.t==='stop'){select(view.id);focus([S[view.id].coordenadas])}
@@ -1522,33 +1569,52 @@ function apply(){if(route)route.clearLayers();if(sel)sel.clearLayers();
       radius:13,color:'#7556c9',weight:3,fill:false,interactive:false,className:'municipal-selected-marker'
     }).addTo(sel);focus([[+p[1],+p[2]]])}
   }
-  if(view.t==='municipal-line'){
-    const patterns=municipalLinePatterns(view.code);
-    const selected=patterns.find(p=>String(p.id)===String(view.pattern))||patterns[0];
-    const coords=(selected?.stops||[]).map(id=>externalStops?.[id])
-      .filter(Boolean).map(p=>[+p[1],+p[2]]);
-    if(sel)for(const pos of coords.slice(0,70))L.circleMarker(pos,{
-      radius:6,color:'#7556c9',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false,className:'municipal-selected-marker'
-    }).addTo(sel);
-    if(coords.length)focus(coords)
-  }
+  if(view.t==='municipal-line')focusSelectedLine();
   if(view.t==='line'){const l=byId(view.id);
-    if(route){L.polyline(l.coordenadasTrajeto,{color:l.corHex,weight:6,opacity:.9,className:'internal-selected-marker'}).addTo(route);
-      l.itinerarioParadasIds.forEach(i=>L.circleMarker(S[i].coordenadas,{radius:5,color:l.corHex,weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,className:'internal-selected-marker'}).addTo(route));}
-    if(view.focus)select(view.focus);focus(l.coordenadasTrajeto)}
+    if(route){L.polyline(l.coordenadasTrajeto,{color:l.corHex,weight:6,opacity:.9,interactive:false,className:'internal-selected-marker'}).addTo(route);
+      for(const p of lineStops())L.circleMarker(p.coords,{radius:6,color:l.corHex,weight:3,fillColor:'#fff',fillOpacity:1,className:'interno-stop internal-line-stop'})
+        .on('add',function(){this.getElement()?.setAttribute('data-stop-id',String(p.id))})
+        .addTo(route).bindTooltip(stopName(S[p.id])).on('click',()=>go({t:'stop',id:p.id}));}
+    if(view.focus)select(view.focus);focusSelectedLine()}
   if(view.t==='near'&&near.s==='ok')selectNear();
-  syncSelectionLayers();
+  syncSelectionLayers();renderTransportMap();
   el.scrollTop=0;const f=el.querySelector('.foc');if(f)f.scrollIntoView({block:'nearest'})}
 function go(v,nextTab=tab){hist.push({view,tab});view=v;tab=nextTab;apply()}
 
-function locate(){
+const LOCATION_ASK_KEY='hub:onibus:location-asked:v1';
+function markLocationAsked(){try{localStorage.setItem(LOCATION_ASK_KEY,'1')}catch{}}
+function locationWasAsked(){try{return localStorage.getItem(LOCATION_ASK_KEY)==='1'}catch{return false}}
+function requestLocation(manual=false){
+  if(locationRequest)return locationRequest;
+  if(!navigator.geolocation)return Promise.reject(Error('LOCATION_UNSUPPORTED'));
+  markLocationAsked();
+  locationRequest=new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(pos=>{
+    const coords=[pos.coords.latitude,pos.coords.longitude];
+    if(!coords.every(Number.isFinite)){reject(Error('LOCATION_INVALID'));return}
+    userCoords=coords;
+    if(usr){usr.clearLayers();L.circleMarker(coords,{radius:8,color:'#fff',weight:3,fillColor:'#2e90fa',fillOpacity:1,interactive:false,className:'user-location-marker'}).addTo(usr);}
+    resolve(coords);
+  },error=>{userCoords=null;if(usr)usr.clearLayers();reject(error)},{enableHighAccuracy:manual,timeout:10000,maximumAge:30000})).finally(()=>{locationRequest=null});
+  return locationRequest;
+}
+async function requestInitialLocation(){
+  if(autoLocationStarted||document.hidden||(window.frameElement&&!window.frameElement.getClientRects().length))return;
+  autoLocationStarted=true;
+  if(!navigator.geolocation)return;
+  if(locationWasAsked()){
+    // A concessão existente pode ser usada silenciosamente; nunca repetir um prompt automático.
+    try{if((await navigator.permissions.query({name:'geolocation'})).state!=='granted')return}catch{return}
+  }
+  if(userCoords)return;
+  try{await requestLocation();if(activeLineSource())focusSelectedLine()}catch{/* Recusa: somente o botão pode pedir de novo. */}
+}
+async function locate(){
   near={s:'loading'};go({t:'near'});const request=view;
   const current=()=>view===request;
   if(!navigator.geolocation){near={s:'err',m:'Seu navegador não oferece localização.'};return render()}
-  navigator.geolocation.getCurrentPosition(async pos=>{
+  try{
+    const [la,ln]=await requestLocation(true);
     if(!current())return;
-    const la=pos.coords.latitude,ln=pos.coords.longitude;
-    if(usr){usr.clearLayers();L.circleMarker([la,ln],{radius:8,color:'#fff',weight:3,fillColor:'#2e90fa',fillOpacity:1,interactive:false}).addTo(usr);}
     // A coordenada fica no dispositivo: somente o catálogo público é baixado.
     // Não aguardar indefinidamente uma rede municipal indisponível.
     let timer;
@@ -1568,10 +1634,10 @@ function locate(){
     near={s:'ok',municipalAvailable:!!externalStops,list:list.slice(0,4)};
     render();selectNear();
     if(list.length)focus([[la,ln],list[0].coords]);
-  },()=>{
+  }catch{
     if(!current())return;
     near={s:'err',m:'Permita o acesso à localização no navegador ou busque o ponto pelo nome.'};render();
-  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000})
+  }
 }
 
 el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -1611,7 +1677,8 @@ el.addEventListener('input',e=>{
 });
 window.addEventListener('message',e=>{
   if(e.origin!==window.location.origin||e.source!==window.parent)return;
-  if(e.data?.type==='hub:onibus:focus-municipal-stop')
+  if(e.data?.type==='bandeco:interno:shown')void requestInitialLocation();
+  else if(e.data?.type==='hub:onibus:focus-municipal-stop')
     void openMunicipal('stop',e.data.id,{announce:false});
   else if(e.data?.type==='hub:onibus:focus-municipal-line')
     void openMunicipal('line',e.data.code,{announce:false});
@@ -1688,14 +1755,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 apply();
 void loadMapMunicipal();
+if(window.parent===window)void requestInitialLocation();
 setInterval(()=>{
   if(!document.hidden&&(!window.frameElement||window.frameElement.getClientRects().length)&&
      visibleMunicipal()&&externalStops&&map){
-    gpsLast=0;
-    const bounds=map.getBounds();
-    const selected=Object.entries(externalStops).filter(([id,p])=>
-      Array.isArray(p)&&bounds.contains([+p[1],+p[2]])).slice(0,180);
-    void updateGpsNearMap(selected);
+    gpsLast=0;renderTransportMap();
   }
 },45000);
 })();
