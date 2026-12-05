@@ -708,8 +708,11 @@ try {
     }));
     await combined.route('**/externo/catalog/patterns.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify([{id:'p-qa',route:'R1',stops:['14784087','14784088']},{id:'p-other',route:'R2',stops:['14784089','14784088','14784087']}])
+      body:JSON.stringify([{id:'p-qa',route:'R1',shape:'shape-out',headsign:'Centro',tripCount:10,stops:['14784087','14784088']},{id:'p-qa-reverse',route:'R1',shape:'shape-return',headsign:'Campus',tripCount:5,stops:['14784088','14784087']},{id:'p-other',route:'R2',stops:['14784089','14784088','14784087']}])
     }));
+    let shapeRequests=0;
+    const outward=[[-19.8694,-43.9672],[-19.86945,-43.96755],[-19.8697,-43.9676]];
+    await combined.route('**/externo/catalog/shapes.json',r=>{shapeRequests++;return r.fulfill({json:{'shape-out':outward,'shape-return':[...outward].reverse()}})});
     const gpsRequests=[];
     const pointTripRows=gzipSync(JSON.stringify({'14784087':[['qa-trip-1','R1','S1',5,36000,35000],['other-line','R2','S1',5,36000,35000]]}));
     const pointShard=shardForStop('14784087')+'.json.gz';
@@ -765,6 +768,8 @@ try {
     await sheet.locator('.gps-bus-pin').first().waitFor({state:'attached',timeout:15000});
     await sheet.locator('.gps-bus-pin').nth(3).waitFor({state:'attached',timeout:15000});
     assert.equal(await sheet.locator('.gps-bus-pin').count(),4);
+    assert.equal(shapeRequests,0,'Geometria não deve ser baixada no mapa geral');
+    assert.equal(await sheet.locator('.route-trace-flow').count(),0);
     // Mobile compacto real: a aba deve continuar utilizável mesmo dentro do
     // iframe do Hub, que tem largura interna menor que a tela de 320 px.
     await combined.setViewportSize({width:320,height:740});
@@ -806,13 +811,39 @@ try {
       {timeout:10000});
     assert.equal(new URL(combined.url()).searchParams.get('tipo'),'externo');
     assert.equal(await sheet.locator('.municipal-direction-list').count(),1);
-    assert.equal(await sheet.locator('[data-municipal-pattern]').count(),1);
+    assert.equal(await sheet.locator('[data-municipal-pattern]').count(),2);
     assert.equal(await sheet.locator('[data-municipal-list]').count(),0);
     assert.equal(await sheet.locator('.interno-stop').count(),0);
     assert.deepEqual((await sheet.locator('.municipal-stop-marker').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-stop-id')))).sort(),['14784087','14784088']);
     await sheet.locator('.gps-bus-pin').nth(2).waitFor({state:'attached',timeout:20000});
     assert.deepEqual(await sheet.locator('.gps-bus-code').allTextContents(),['101','101','101']);
     assert.equal(gpsRequests.at(-1),'101');
+    const flow=sheet.locator('path.route-trace-flow');
+    await flow.waitFor({state:'attached'});
+    assert.equal(shapeRequests,1);
+    assert.equal(await sheet.locator('.route-trace-base').count(),1);
+    assert.equal(await sheet.locator('.route-trace-approximate').count(),0);
+    const animation=await flow.evaluate(n=>{const s=getComputedStyle(n);return {name:s.animationName,duration:s.animationDuration,weight:s.strokeWidth,pointer:s.pointerEvents,offset:s.strokeDashoffset}});
+    assert.equal(animation.name,'route-flow');
+    assert.equal(animation.duration,'2.4s');
+    assert.equal(animation.weight,'3px');
+    assert.equal(animation.pointer,'none');
+    await combined.waitForTimeout(180);
+    assert.notEqual(await flow.evaluate(n=>getComputedStyle(n).strokeDashoffset),animation.offset);
+    // Direction is the actual path order, not merely a decorative animation.
+    const endpoints=()=>flow.evaluate(n=>{const a=n.getPointAtLength(0),b=n.getPointAtLength(n.getTotalLength());return [a.x,a.y,b.x,b.y]});
+    const outbound=await endpoints();
+    await sheet.locator('[data-municipal-pattern="p-qa-reverse"]').click();
+    await flow.waitFor({state:'attached'});
+    const inbound=await endpoints();
+    assert.ok(outbound[0]>outbound[2]&&inbound[0]<inbound[2],'A direção do traçado deve inverter com o percurso');
+    await sheet.locator('[data-municipal-pattern="p-qa"]').click();
+    await flow.waitFor({state:'attached'});
+    await municipalEye.click();
+    assert.equal(await flow.count(),0);
+    await municipalEye.click();
+    await flow.waitFor({state:'attached'});
+    assert.equal(shapeRequests,1,'Geometria reutilizada na troca de sentido e camada');
     // Ponto simulado coincide com a primeira parada; deve aparecer na área útil.
     const focused=await sheet.locator('.municipal-stop-marker[data-stop-id="14784087"]').evaluate(n=>{
       const r=n.getBoundingClientRect(),map=document.querySelector('#map').getBoundingClientRect(),panel=document.querySelector('#sheet').getBoundingClientRect();
@@ -822,11 +853,14 @@ try {
     await sheet.locator('#body [data-back]').click();
     await sheet.locator('[data-line-filter-mode="all"]').waitFor({state:'visible'});
     assert.equal(await sheet.locator('.interno-stop').count(),49);
+    assert.equal(await flow.count(),0);
     assert.equal(await internalEye.getAttribute('aria-pressed'),'true');
     assert.equal(await municipalEye.getAttribute('aria-pressed'),'true');
     const internalLine=sheet.locator('#bus-lines-list [data-line]').first();
     await internalLine.click();
     assert.ok(await sheet.locator('.internal-line-stop').count()>0);
+    await flow.waitFor({state:'attached'});
+    assert.equal(await sheet.locator('.route-trace-base').count(),1);
     assert.equal(await sheet.locator('.interno-stop:not(.internal-line-stop),.municipal-stop-marker,.gps-bus-pin').count(),0);
     await sheet.locator('#body [data-back]').click();
     await sheet.locator('[data-line-filter-mode="all"]').waitFor({state:'visible'});
@@ -865,8 +899,17 @@ try {
     assert.deepEqual(await sheet.locator('.gps-bus-code').allTextContents(),['101']);
     assert.equal(gpsRequests.at(-1),'101');
     assert.deepEqual(await sheet.locator('.municipal-stop-marker').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-stop-id'))),['14784087']);
-    assert.equal(await sheet.locator('.municipal-direction-list').count(),0);
+    await flow.waitFor({state:'attached'});
+    assert.equal(await sheet.locator('[data-point-map-pattern]').count(),2);
+    const pointOutbound=await endpoints();
+    await sheet.locator('[data-point-map-pattern="p-qa-reverse"]').click();
+    assert.equal(await sheet.locator('[data-point-map-pattern="p-qa-reverse"]').getAttribute('aria-pressed'),'true');
+    const pointInbound=await endpoints();
+    assert.ok(pointOutbound[0]>pointOutbound[2]&&pointInbound[0]<pointInbound[2]);
+    assert.deepEqual(await sheet.locator('#municipal-stop-schedules .municipal-code').allTextContents(),['101','101','101']);
+    assert.deepEqual(await sheet.locator('.gps-bus-code').allTextContents(),['101']);
     await sheet.locator('#body [data-back]').click();
+    assert.equal(await flow.count(),0);
     await sheet.locator('.municipal-detail-title').getByText('Av. Campus Principal').waitFor();
     await combined.waitForFunction(()=>new URL(location.href).searchParams.get('linha')===null);
     await sheet.locator('#body [data-back]').click();
