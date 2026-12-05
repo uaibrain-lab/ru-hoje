@@ -405,7 +405,8 @@ function renderMealCard(mealId, payload, isFeatured, ru) {
   const ic = el('span','meal-icon');
   ic.innerHTML = iconSVG(info.icon);
   const title = el('div');
-  title.append(el('h3', '', info.title), el('div','meal-subtitle',mealId === 'cafe' ? 'Exclusivo pra FUMP I, II e III' : ru.region));
+  title.append(el('h3', '', info.title));
+  if(mealId === 'cafe') title.append(el('div','meal-subtitle','Exclusivo pra FUMP I, II e III'));
   titleWrap.append(ic,title);
   head.append(titleWrap);
   card.append(head);
@@ -471,13 +472,23 @@ function renderNoMenu(ru, date, status = 'NOT_PUBLISHED') {
   const picture = el('div','empty-illustration');
   picture.innerHTML = iconSVG('<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>');
   const noService=nonOperatingDayForDate(date,ru.id);
-  const error=status==='FETCH_ERROR' || status==='PARSE_ERROR';
-  root.append(picture,el('h3','',error?'Consulta indisponível':noService?'Sem atendimento regular previsto':'Cardápio ainda não divulgado'));
+  const offline=status==='OFFLINE';
+  const error=offline || status==='FETCH_ERROR' || status==='PARSE_ERROR';
+  root.append(picture,el('h3','',error?(offline?'Sem conexão':'Cardápio indisponível'):noService?'Sem atendimento previsto':'Cardápio ainda não divulgado'));
   root.append(el('p','',error
-    ? 'Não foi possível confirmar os pratos diretamente na FUMP. Tente novamente quando a conexão estiver disponível.'
+    ? (offline?'Conecte-se à internet para consultar o cardápio.':'Não foi possível carregar o cardápio da FUMP.')
     : noService
-      ? `${ru.name} não tem atendimento regular previsto nessa data. Consulte a FUMP para possíveis exceções.`
-      : `A FUMP ainda não confirmou pratos para ${ru.name} em ${friendlyDate(date,{day:'numeric',month:'long'})}.`));
+      ? 'Consulte a FUMP para possíveis exceções.'
+      : 'Consulte novamente mais tarde.'));
+  if(error&&!offline){
+    const retry=el('button','source-link','Tentar novamente');
+    retry.type='button';retry.addEventListener('click',async()=>{
+      retry.disabled=true;
+      const result=await refreshLive({force:true,ruId:ru.id,iso:date});
+      if(result?.status==='SKIPPED'&&retry.isConnected){retry.disabled=false;retry.textContent='Tente em instantes';}
+      else if(retry.isConnected)retry.disabled=false;
+    });root.append(retry);
+  }
   const link = el('a','source-link','Consultar na FUMP ↗');
   link.href = SOURCE_URL; link.target = '_blank'; link.rel = 'noopener noreferrer';
   root.append(link);
@@ -491,7 +502,7 @@ function renderLastUpdateLine(iso, source = '') {
   const line = $('update-line');
   if (!line) return;
   const formatted = formatUpdate(iso);
-  line.textContent = formatted ? `Cardápio consultado: ${formatted}${source ? ' · ' + source : ''}` : '';
+  line.textContent = formatted ? `${source ? 'Fonte: ' + source + ' · ' : ''}Consultado em ${formatted}` : '';
 }
 function renderMenus() {
   const today = sPauloParts();
@@ -508,13 +519,8 @@ function renderMenus() {
     (state.livePending.has(selectedKey) || !nonOperatingDayForDate(day,state.selectedRu));
   if (!ru) {
     const msg=el('div','no-menu');
-    msg.append(el('h3','','Primeiro, escolha seu RU'),
-      el('p','','Salvaremos sua preferência para abrir direto no cardápio das próximas vezes.'));
+    msg.append(el('h3','','Escolha seu RU'));
     list.append(msg); renderLastUpdateLine(null); return;
-  }
-  if (!navigator.onLine) {
-    $('connection-notice').textContent='Você está offline. Não foi possível confirmar o cardápio atual da FUMP.';
-    $('connection-notice').hidden=false;
   }
   // Exibir somente refeições efetivamente publicadas pela FUMP. Não criar cartões vazios.
   // Café da manhã é restrito e não possui cardápio público nesta interface.
@@ -522,7 +528,7 @@ function renderMenus() {
   const hasItems = entries.length > 0;
   if (!hasItems) {
     if (waitingForLive) {
-      $('connection-notice').textContent='Consultando o cardápio atualizado da FUMP…';
+      $('connection-notice').textContent='Carregando cardápio…';
       $('connection-notice').hidden=false;
       const skeleton=el('div','meal-skeleton');
       skeleton.setAttribute('role','status');
@@ -531,11 +537,8 @@ function renderMenus() {
       list.append(skeleton);
       renderLastUpdateLine(null);
       return;
-    } else if (liveStatus?.status==='FETCH_ERROR' && navigator.onLine) {
-      $('connection-notice').textContent='Não foi possível consultar a FUMP agora. Nenhum cardápio anterior será exibido.';
-      $('connection-notice').hidden=false;
     }
-    list.append(renderNoMenu(ru,day,!navigator.onLine?'FETCH_ERROR':liveStatus?.status));
+    list.append(renderNoMenu(ru,day,!navigator.onLine?'OFFLINE':liveStatus?.status));
     renderLastUpdateLine(null);
     return;
   }
@@ -550,11 +553,12 @@ function renderMenus() {
   const latestMealFetch=Object.values(data?.meals || {}).map(m=>m?.fetchedAt).filter(Boolean).sort().at(-1);
   const updatedAt = latestMealFetch || data?.fetchedAt;
   const ageHours = updatedAt ? (Date.now() - Date.parse(updatedAt))/(1000*60*60) : null;
+  if(!navigator.onLine){$('connection-notice').textContent='Sem conexão. Confirme o cardápio quando voltar à internet.';$('connection-notice').hidden=false;}
   if (day === today.iso && ageHours !== null && ageHours > 18) {
-    $('connection-notice').textContent = 'A última atualização tem mais de 18 horas. Este cardápio pode estar desatualizado; confirme na FUMP.';
+    $('connection-notice').textContent = 'Cardápio possivelmente desatualizado. Confirme na FUMP.';
     $('connection-notice').hidden = false;
   }
-  renderLastUpdateLine(updatedAt,'FUMP oficial');
+  renderLastUpdateLine(updatedAt,'FUMP');
 }
 async function getJSON(url) {
   const controller = new AbortController();
@@ -585,7 +589,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v285-20261117-menu-compact';
+  const releaseKey='ruhoje:sw-refresh:hub-v296-20261122-onibus-eta-confiavel';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;
@@ -621,7 +625,7 @@ function setupPwaUpdates() {
 
 function isMenuActive(){
   const initialTab=new URLSearchParams(window.location.search).get('aba');
-  return !$('bandeco-main')?.hidden && !['interno','festas','sobre'].includes(initialTab);
+  return !$('bandeco-main')?.hidden && !['interno','onibus','festas','sobre'].includes(initialTab);
 }
 function boot() {
   initTheme();

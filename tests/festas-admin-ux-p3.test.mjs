@@ -31,7 +31,8 @@ test('arquivo continua protegido; lixeira é somente arquivo reversível',()=>{
   assert.match(src,/if\(!isArchived\)actions\.append\(del\)/);
   assert.match(src,/Arquivar .*não exclui definitivamente/);
   assert.match(rules,/allow delete: if false;/);
-  assert.match(src,/Festa arquivada no Firestore, mas a lista não pôde ser atualizada/);
+  assert.match(src,/Festa arquivada\. Reabra o painel para atualizar a lista/);
+  assert.match(src,/A festa ficará oculta, mas poderá ser restaurada/);
   assert.match(src,/Festa restaurada em Ocultas/);
 });
 test('ação Apagar todos somente laboratório, nunca no painel real',()=>{

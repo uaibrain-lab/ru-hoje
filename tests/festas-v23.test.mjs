@@ -17,11 +17,13 @@ test('editor usa upload e remove entrada de URL de imagem e comentário redundan
   assert.doesNotMatch(script,/\$\('admin-posterUrl'\)/);
   assert.match(script,/festaTicketAction\('Ingressos','ticket','festa-ticket-action festa-action-primary'\)/);
 });
-test('Festas mostra descrição dentro do bloco de detalhes antes da imagem e sem propaganda repetida',()=>{
+test('Festas mantém descrição completa em detalhes recolhíveis sem propaganda repetida',()=>{
   const code=read('public/assets/festas.js');
   const segment=code.slice(code.indexOf('function renderEvents'),code.indexOf('function setSignupStep'));
-  assert.ok(segment.indexOf('festa-card-desc')>segment.indexOf('festa-details'));
-  assert.ok(segment.indexOf('festa-card-desc')<segment.indexOf('festa-art'));
+  assert.match(segment,/make\('details','festa-description-details'\)/);
+  assert.match(segment,/make\('summary','','Sobre a festa'\)/);
+  assert.match(segment,/make\('p','festa-description-full',clean\(e\.description,700\)\)/);
+  assert.ok(segment.indexOf('festa-description-details')<segment.indexOf('festa-art'));
   assert.doesNotMatch(segment,/Publicidade · Parceria CATM/);
 });
 test('navegação possui quatro abas e Sobre contém integralmente o texto do CATM',()=>{
