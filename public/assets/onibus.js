@@ -34,7 +34,9 @@ function focusDirectLink(){
   const p=new URLSearchParams(location.search);
   if(p.get('tipo')!=='externo')return;
   const stop=p.get('ponto'),code=p.get('linha');
-  if(stop&&/^[0-9]{1,20}$/.test(stop))
+  if(stop&&/^[0-9]{1,20}$/.test(stop)&&code&&/^[A-Za-z0-9_.:-]{1,30}$/.test(code))
+    postToUnified({type:FOCUS_LINE,code,stop});
+  else if(stop&&/^[0-9]{1,20}$/.test(stop))
     postToUnified({type:FOCUS_STOP,id:stop});
   else if(code&&/^[A-Za-z0-9_.:-]{1,30}$/.test(code))
     postToUnified({type:FOCUS_LINE,code});
@@ -44,7 +46,12 @@ function recordSelection(data){
   if(!visible())return;
   const u=new URL(location.href);
   const old=u.search;
-  if(data.kind==='stop'&&typeof data.id==='string'&&/^[0-9]{1,20}$/.test(data.id)){
+  if(data.kind==='line-point'&&typeof data.id==='string'&&/^[0-9]{1,20}$/.test(data.id)&&
+     typeof data.code==='string'&&/^[A-Za-z0-9_.:-]{1,30}$/.test(data.code)){
+    u.searchParams.set('aba','onibus');
+    u.searchParams.set('tipo','externo');u.searchParams.set('ponto',data.id);
+    u.searchParams.set('linha',data.code);
+  }else if(data.kind==='stop'&&typeof data.id==='string'&&/^[0-9]{1,20}$/.test(data.id)){
     u.searchParams.set('aba','onibus');
     u.searchParams.set('tipo','externo');u.searchParams.set('ponto',data.id);
     u.searchParams.delete('linha');
