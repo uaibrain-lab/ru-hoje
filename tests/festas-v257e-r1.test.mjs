@@ -34,6 +34,7 @@ test('R1: participantes alternativos usam Auth anônimo independente',()=>{
 test('R1: encerramento continua sob autoridade do servidor',()=>{
   assert.match(rules,/request\.time < resource\.data\.drawAtTimestamp/);
   assert.match(rules,/request\.time < get\(eventPath\(eventId\)\)\.data\.drawAtTimestamp/);
-  assert.match(festas,/Inscrições encerradas · aguardando apuração/);
+  assert.match(festas,/Date\.now\(\)>=drawMs\?'Aguardando resultado'/);
+  assert.match(festas,/Date\.now\(\)<drawMs/);
   assert.match(festas,/visibilitychange/);
 });
