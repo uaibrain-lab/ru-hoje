@@ -16,7 +16,7 @@ test('G: Auth e Firestore usam o mesmo slot de participante',()=>{
 });
 
 test('G: troca exige confirmação, aguarda signOut e rejeita UID repetido',()=>{
-  assert.match(html,/Inscrever outra pessoa\?/);assert.match(html,/A inscrição anterior continuará registrada/);
+  assert.match(html,/Inscrever outra pessoa\?/);assert.match(html,/A inscrição anterior será mantida, mas talvez você não consiga acessá-la novamente neste aparelho/);
   assert.match(festas,/waitForAuthState/);assert.match(festas,/signOut\(current\)/);assert.match(festas,/fresh\.uid===previousUid/);
   assert.match(festas,/participantGeneration/);assert.doesNotMatch(festas,/refreshToken/);
 });
