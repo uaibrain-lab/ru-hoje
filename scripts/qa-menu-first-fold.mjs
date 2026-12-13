@@ -8,11 +8,9 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {createPreviewServer} from './preview-local.mjs';
 
-const tz='America/Sao_Paulo';
-const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
-  timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'
-}).formatToParts(new Date()).map(p=>[p.type,p.value]));
-const today=parts.year+'-'+parts.month+'-'+parts.day;
+// Segunda-feira letiva fixa: não depende de férias, feriados ou domingo da execução.
+const fixtureTime=new Date('2026-11-16T15:00:00Z');
+const today='2026-11-16';
 const responseFor=async url=>{
   const req=new URL(url),id=req.searchParams.get('id'),date=req.searchParams.get('data');
   const cardapios=id==='2'&&date===today?[{
@@ -23,7 +21,7 @@ const responseFor=async url=>{
     ]}]
   }]:[];
   return new Response(JSON.stringify({id:Number(id),cardapios}),{
-    status:200,headers:{'Content-Type':'application/json','X-Menu-Fetched-At':new Date().toISOString()}
+    status:200,headers:{'Content-Type':'application/json','X-Menu-Fetched-At':fixtureTime.toISOString()}
   });
 };
 const server=createPreviewServer({fetchFn:responseFor});
@@ -34,6 +32,7 @@ try{
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   for(const [width,height] of [[320,640],[360,740],[375,667],[375,812],[390,844],[412,915]]){
     const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
+    await page.clock.setFixedTime(fixtureTime);
     await page.addInitScript(()=>{
       localStorage.setItem('ruhoje:restaurant:v1','saude');
     });
