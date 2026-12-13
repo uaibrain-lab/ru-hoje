@@ -700,7 +700,7 @@ try {
     await design.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-festas-1280.png')});
     await design.locator('#tab-sobre').click();
     await design.mouse.move(1,1);
-    assert.equal(await design.locator('.sobre-topic').count(),3);
+    assert.equal(await design.locator('.sobre-topic:visible').count(),3);
     assert.equal(await design.locator('#tab-sobre').getAttribute('aria-current'),'page');
     assert.equal(await design.locator('#tab-festas').getAttribute('aria-current'),'false');
     await design.waitForTimeout(230);
@@ -741,7 +741,7 @@ try {
     await narrow.locator('#tab-sobre').click();
     await narrow.locator('.sobre-topic').first().waitFor({state:'visible'});
     await noHorizontal('Sobre');
-    assert.equal(await narrow.locator('.sobre-topic').count(),3);
+    assert.equal(await narrow.locator('.sobre-topic:visible').count(),3);
     await narrow.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-sobre-320.png')});
     await narrow.locator('#tab-menu').click();
     await narrow.locator('#restaurant-trigger').waitFor({state:'visible'});
