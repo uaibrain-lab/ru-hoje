@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import '../public/assets/municipal-directions.js';
 const {label,labels}=globalThis.HubMunicipalDirections;
 const stops={P:['Estação Pampulha - Plataforma G1'],Q:['Estação Pampulha - Plataforma F4'],C:['Avenida Bernardo Monteiro 640'],S:['Estação São Gabriel - Plataforma A1'],B:['Rua Souza Gomes 972']};
-const route={name:'Estação Pampulha / Centro / Hospitais'};
+const route={code:'51',name:'Estação Pampulha / Centro / Hospitais'};
 test('linha 51: circuito completo não é um sentido de ida à estação',()=>{
   const patterns=['Estação Pampulha','Estação Pampulha (Direta Manha)','Estação Pampulha (Direta Tarde)','ESTACAO PAMPULHA / CENTRO / HOSPITAIS - MADRUGAO'].map(headsign=>({headsign,stops:['P','C','P']}));
-  assert.deepEqual(labels(patterns,route,stops),['Via Centro / Hospitais · circular','Via Centro / Hospitais · circular · Direta manhã','Via Centro / Hospitais · circular · Direta Tarde','Via Centro / Hospitais · circular · Madrugão']);
+  assert.deepEqual(labels(patterns,route,stops),['Via Centro / Hospitais · circular','Via Centro / Hospitais · circular · Direta manhã','Via Centro / Hospitais · circular · Direta tarde','Via Centro / Hospitais · circular · Madrugão']);
 });
 test('plataformas distintas na mesma estação não criam sentido falso',()=>{
   assert.equal(label({headsign:'Estação Pampulha',stops:['P','C','Q']},route,stops),'Via Centro / Hospitais · circular');
@@ -51,4 +51,9 @@ test('retorno curto de 5250 não herda o destino Betânia',()=>{
 test('sentidos opostos no mesmo ponto não geram falso destino em tempo real',()=>{
   const a={headsign:'Centro',stops:['B','C']},b={headsign:'Bairro',stops:['C','B']};
   assert.equal(api.consensusAtStop([a,b],{name:'Centro/Bairro'},stops,'C'),null);
+});
+
+test('ponto com nome de estação não apaga o bairro declarado',()=>{
+  const s={...stops,Z:['Estação Ponto São José']};
+  assert.equal(label({headsign:'Jardim Alvorada',stops:['B','Z']},{code:'3501A',name:'Jardim Alvorada/São Marcos'},s),'Jardim Alvorada · até São José');
 });

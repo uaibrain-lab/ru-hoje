@@ -34,12 +34,13 @@
       const routeOther=anchor&&parts.some(p=>same(p,anchor))?parts.filter(p=>!same(p,anchor)):[];
       // A short-turn variant can differ from the full line; never assign the full line's destination to it.
       const shortTurn=/retorno|partida|expresso|direta/i.test(q+' '+base);
-      if(other.length&&(!same(base,anchor)))via=other.join(' / ');
+      if(other.length&&(!same(base,anchor)))via=other.map(part=>routeOther.find(r=>same(r,part))||part).join(' / ');
       else if(routeOther.length&&(!shortTurn||String(route?.code)==='51'))via=routeOther.join(' / ');
       else if(!anchor&&base)via=base;
       return {circular:true,destination:terminalDisplay(anchor||clean(last)),via,qualifier:q,raw};
     }
-    if(terminal)destination=terminalDisplay(terminal);
+    if(terminal&&/^Estação Ponto /i.test(terminal)&&base&&!same(base,terminalDisplay(terminal)))destination=base+' · até '+terminalDisplay(terminal);
+    else if(terminal)destination=terminalDisplay(terminal);
     else if(origin&&parts.some(p=>same(p,origin))&&(!base||same(base,origin)||split(base).some(p=>same(p,origin)))){
       const other=parts.filter(p=>!same(p,origin));
       destination=other.length?other.join(' / '):clean(last);
@@ -73,7 +74,7 @@
     const direction=stopId==null?null:directionAtStop(pattern,route,stops,stopId);
     let title;
     if(direction)title=direction;
-    else if(d.circular)title=d.via?'Via '+d.via+' · circular':'Circular'+(d.destination?' · '+d.destination:'');
+    else if(d.circular)title=d.via?'Via '+d.via+' · circular':'Circular'+(station(d.destination)?' · '+d.destination:'');
     else title=d.destination||'Destino não informado';
     if(d.qualifier&&!norm(title).includes(norm(d.qualifier)))title+=' · '+d.qualifier;
     return title;
