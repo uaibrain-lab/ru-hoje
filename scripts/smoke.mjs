@@ -358,6 +358,13 @@ try {
     await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
     await bus.locator('#bus-lines-list [data-line="DU10"]').click();
     await bus.getByText('Linha sem saídas nesta escala.').waitFor();
+    const catalog=JSON.parse(await fs.readFile(path.join(ROOT,'data/operacao.json'),'utf8')).transportCatalog;
+    catalog.paradas[0].displayName='Parada de teste atualizada';
+    await holiday.evaluate(async catalog=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.transportCatalog=catalog;await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});},catalog);
+    await bus.locator('#body [data-back]').click();
+    await bus.locator('#quick-pontos').click();
+    await bus.locator('#q').fill('Parada de teste atualizada');
+    await bus.getByText('Parada de teste atualizada',{exact:true}).waitFor();
   }finally{await holiday.close();}
 
   // Um PWA instalado NÃO pode continuar executando app.js ou config.js

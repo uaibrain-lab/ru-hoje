@@ -39,7 +39,7 @@ test('atualização remota atômica, horário alterado, erro preserva última ve
 
 test('horários externos só apontam para IDs reais do catálogo dos internos',()=>{
   const html=readFileSync(new URL('../public/interno/index.html',import.meta.url),'utf8');
-  const ids=new Set([...html.matchAll(/"idRota":"([^"]+)"/g)].map(m=>m[1]));
+  const ids=new Set(remote.transportCatalog.linhas.categoriasDias.flatMap(g=>g.linhas.map(l=>l.idRota)));
   assert.ok(ids.size>0);
   for(const id of Object.keys(remote.transportDepartures))assert.ok(ids.has(id),'idRota desconhecido: '+id);
 });
@@ -47,4 +47,10 @@ test('horários externos só apontam para IDs reais do catálogo dos internos',(
 test('lista vazia de partidas é válida e representa suspensão de uma linha',()=>{
   const x=structuredClone(c.snapshot());x.transportDepartures.DU10=[];assert.equal(c.valid(x),true);
   const html=readFileSync(new URL('../public/interno/index.html',import.meta.url),'utf8');assert.match(html,/if\(!hs\.length\)return/);
+});
+
+test('catálogo remoto valida paradas, trajetos, coordenadas e referências',()=>{
+  const d=remote.transportCatalog;assert.equal(c.validCatalog(d),true);
+  for(const mutate of [x=>x.paradas[0].coordenadas=[100,0],x=>x.paradas[0].nome='<img src=x>',x=>x.paradas.push(x.paradas[0]),x=>x.linhas.categoriasDias[0].linhas[0].itinerarioParadasIds.push('P999'),x=>x.linhas.categoriasDias[0].linhas[0].corHex='red;position:fixed']){const x=structuredClone(d);mutate(x);assert.equal(c.validCatalog(x),false)}
+  const x=structuredClone(remote);x.transportDepartures.UNKNOWN=['07:00'];assert.equal(c.valid(x),false);
 });
