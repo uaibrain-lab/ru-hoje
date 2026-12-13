@@ -461,12 +461,33 @@ i{font-style:normal;font-size:14px;font-weight:400}
 .map-legend-symbol--internal{width:13px;height:13px;border:3px solid #334155;background:#fff}
 .map-legend-symbol--municipal{width:13px;height:13px;border:1px solid #fff;background:#7556c9;box-shadow:0 0 0 1px #7556c9}
 @media(max-width:759px){#sheet.detail:not(.peek){height:min(62dvh,540px)}}
-/* Geolocalização compacta no canto superior direito, imediatamente abaixo
-   do controle Leaflet de zoom (topright), sem sobreposição. */
-#top{top:calc(89px + env(safe-area-inset-top,0px));right:10px;left:auto;padding:0}
-#loc{display:grid;place-items:center;min-width:44px;width:44px;height:44px;min-height:44px;
-  padding:0;gap:0;border-radius:12px;box-shadow:0 3px 12px #0002}
-#loc .ic{width:21px;height:21px}
+/* Controles do mapa: uma única coluna responsiva, com o mesmo eixo e
+   linguagem visual da legenda. O Leaflet mantém seus controles e estados. */
+#top{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));left:auto;padding:0;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;width:44px}
+#top .leaflet-control-zoom,#top #loc{
+  box-sizing:border-box;width:44px;min-width:44px;margin:0;
+  background:var(--bg);color:var(--ink);border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 3px 12px #0002;
+}
+#top .leaflet-control-zoom{float:none;overflow:hidden}
+#top .leaflet-control-zoom a{
+  box-sizing:border-box;display:grid;place-items:center;
+  width:100%;height:44px;padding:0;margin:0;
+  background:var(--bg);color:var(--ink);border:0;border-radius:0;
+  text-decoration:none;line-height:1;
+}
+#top .leaflet-control-zoom a+a{border-top:1px solid var(--line)}
+#top .leaflet-control-zoom .leaflet-disabled{color:var(--mut);opacity:.45;cursor:default}
+#top .leaflet-control-zoom svg,#top #loc .ic{width:21px;height:21px}
+#top #loc{display:grid;place-items:center;height:44px;min-height:44px;padding:0;gap:0}
+#top .leaflet-control-zoom a:focus-visible,#top #loc:focus-visible{outline:2px solid #2e90fa;outline-offset:-3px}
+@media(hover:hover){
+  #top .leaflet-control-zoom a:not(.leaflet-disabled):hover,#top #loc:hover{background:var(--bg2)}
+}
+@media(min-width:760px){
+  #map-feedback{right:calc(68px + env(safe-area-inset-right,0px))}
+}
 
 /* Camadas compactas, sem título nem números redundantes sobre o mapa. */
 #map-source-switch{display:none!important}
@@ -508,7 +529,7 @@ i{font-style:normal;font-size:14px;font-weight:400}
   border:0!important;pointer-events:none!important;
 }
 @media(min-width:760px){
-  #map-feedback{left:auto;right:68px;align-items:stretch}
+  #map-feedback{left:auto;right:calc(68px + env(safe-area-inset-right,0px));align-items:stretch}
 }
 #map-data-status[hidden]{display:none!important}
 
@@ -1642,7 +1663,12 @@ function rebuildInternalPins(){
 }
 if(window.L){
   map=L.map('map',{zoomControl:false}).setView([-19.8695,-43.9675],15);
-  L.control.zoom({position:'topright'}).addTo(map);
+  const zoomIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+  const zoomControl=L.control.zoom({position:'topright',
+    zoomInText:zoomIcon('M5 12h14M12 5v14'),zoomOutText:zoomIcon('M5 12h14'),
+    zoomInTitle:'Aproximar mapa',zoomOutTitle:'Afastar mapa'}).addTo(map);
+  // Um único contêiner define o alinhamento; não usar offsets independentes.
+  document.getElementById('top').prepend(zoomControl.getContainer());
   // Tiles: apenas viewport atual, sem pré-busca/offline (política OSM).
   // Mesmo que a rede de tiles falhe, os vetores locais permanecem no mapa.
   const basemapNotice=document.getElementById('map-basemap-notice');
