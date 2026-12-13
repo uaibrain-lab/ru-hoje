@@ -7,7 +7,7 @@
   const sources=Object.freeze({
     academic:'https://www.ufmg.br/a-universidade/calendario-escolar/',
     transport:'https://www.ufmg.br/transporte/',
-    ru:'https://www.ufmg.br/comunicacao/noticias/servicos/rus-terao-funcionamento-alterado-durante-as-ferias-escolares-da-ufmg/'
+    ru:'https://fump.ufmg.br/noticia/restaurantes-universitarios-terao-funcionamento-alterado-durante-as-ferias-escolares-da-ufmg/'
   });
   const breaks=Object.freeze([
     {start:'2026-12-06',end:'2027-02-28',resume:'2027-03-01'},
@@ -29,7 +29,6 @@
     if(!ruVacation(iso))return null;
     const day=new Date(iso+'T12:00:00Z').getUTCDay();
     if(day===0||day===6||id==='setorial-i'||id==='direito'||ruClosedDates.has(iso)|| (id!=='ica'&&['2026-12-07','2026-12-08'].includes(iso)))return {};
-    if(id==='ica'&&iso<'2026-12-09')return null;
     if(id==='ica')return {almoco:['11:00','13:00']};
     if(id==='saude'||id==='setorial-ii')return {cafe:['07:00','08:00'],almoco:['11:00','13:00'],jantar:['17:00','19:00']};
     return null;
