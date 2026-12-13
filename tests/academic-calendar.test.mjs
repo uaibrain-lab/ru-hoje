@@ -62,3 +62,5 @@ test('avisos, links e regras de sentido são dados validados e opcionais',()=>{
   assert.equal(c.valid(x),true);
   for(const mutate of [y=>y.notices[0].text='<script>',y=>y.notices[0].end='2026-01-01',y=>y.institutionalLinks[0].url='javascript:alert(1)',y=>y.municipalDirectionRules=[{patternId:'bad',routeCode:'51',firstStop:'1',lastStop:'1',stopSequence:['1','2','1'],segments:[{from:'1',through:'2',destination:'Centro'}]}]]){const y=structuredClone(x);mutate(y);assert.equal(c.valid(y),false)}
 });
+
+test('URLs institucionais não colidem com a constante do endpoint operacional',()=>{const x=structuredClone(c.snapshot());x.institutionalLinks=[{id:'catm',kind:'footer',label:'CATM',url:'https://www.instagram.com/catmufmg/'}];assert.equal(c.valid(x),true);x.institutionalLinks[0].url='https://user:pass@example.com/';assert.equal(c.valid(x),false)});
