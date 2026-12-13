@@ -27,9 +27,12 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/`;
-const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())) p[x.type]=x.value;
+// Fixtures de cardápio letivo precisam de uma data letiva estável, independente do CI.
+const fixtureTime=new Date('2026-11-16T15:00:00Z');
+const fixtureNow=()=>new Date(fixtureTime);
+const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(fixtureNow())) p[x.type]=x.value;
 const today=`${p.year}-${p.month}-${p.day}`;
-const stamp=new Date().toISOString();
+const stamp=fixtureNow().toISOString();
 const data={
   schemaVersion:1,
   source:'https://fump.ufmg.br/cardapio-do-dia/',
@@ -61,6 +64,7 @@ let browser;
 try {
   browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await page.clock.setFixedTime(fixtureTime);
   let interceptedRequests=0;
   let liveEnabled=false;
   let failOfficialToday=false;
@@ -106,7 +110,7 @@ try {
       headers:{
         'Access-Control-Allow-Origin':'*',
         'Access-Control-Expose-Headers':'X-Menu-Fetched-At, CF-Cache-Status',
-        'X-Menu-Fetched-At':new Date().toISOString(),
+        'X-Menu-Fetched-At':fixtureNow().toISOString(),
         'Cache-Control':'no-store'
       },
       body:JSON.stringify({id:Number(id),cardapios})
@@ -133,7 +137,7 @@ try {
   assert.ok(dotSchedule.some(({date})=>new Date(date+'T12:00:00Z').getUTCDay()===0));
   for(const {date,noService} of dotSchedule) {
     const weekday=new Date(date+'T12:00:00Z').getUTCDay();
-    assert.equal(noService,String(weekday===0),'Setorial I: apenas domingo tem bolinha');
+    assert.equal(noService,String(isNonOperatingDay(date,'setorial-i')),'Setorial I: indicador segue a escala');
   }
   assert.equal(await page.locator('.date-card[data-missing-menu]').count(),0,
     'Atributo legado de ausência de cardápio não deve continuar no calendário');
@@ -151,10 +155,10 @@ try {
   })));
   for(const {date,noService} of setorialII) {
     const weekday=new Date(date+'T12:00:00Z').getUTCDay();
-    assert.equal(noService,String(weekday===0||weekday===6),
+    assert.equal(noService,String(isNonOperatingDay(date,'setorial-ii')),
       'Setorial II: sábado e domingo têm bolinha');
   }
-  const clockParts = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).filter(p=>p.type==='hour'||p.type==='minute').map(p=>[p.type,Number(p.value)]));
+  const clockParts = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(fixtureNow()).filter(p=>p.type==='hour'||p.type==='minute').map(p=>[p.type,Number(p.value)]));
   const expectedSetorialIIOrder = (clockParts.hour * 60 + clockParts.minute) >= 870 ? ['Jantar','Almoço'] : ['Almoço','Jantar'];
   assert.deepEqual(await page.locator('.meal-card h3').allTextContents(),expectedSetorialIIOrder);
   assert.equal(await page.locator('.meal-card').filter({hasText:'Café indevido'}).count(),0);
@@ -235,6 +239,7 @@ try {
   // datas já estão publicadas. O visitante NÃO clica em nenhuma data futura.
   // Um erro pontual no D+2 também não pode impedir que o D+3 seja coletado.
   const passive=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await passive.clock.setFixedTime(fixtureTime);
   await passive.addInitScript(stale=>{
     // addInitScript runs inside same-origin transport iframes too. Restrict
     // stale-menu fixture to the top page; otherwise a late /interno iframe
@@ -310,9 +315,55 @@ try {
   await passive.close();
   // Pré-carregamento da FUMP e bolinhas por horário são independentes.
 
+  // Cenário independente, agora durante as férias reais: não falsificar abertura.
+  const holiday=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  try{
+    await holiday.clock.setFixedTime(new Date('2026-12-14T15:00:00Z'));
+    await holiday.route('https://hub-fump-proxy.hubufmg.workers.dev/**',route=>route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','X-Menu-Fetched-At':'2026-12-14T15:00:00Z'},json:{cardapios:[]}}));
+    await holiday.route('https://tile.openstreetmap.org/**',route=>route.abort());
+    await holiday.goto(url,{waitUntil:'domcontentloaded'});
+    await holiday.getByRole('button',{name:'RU Setorial I Campus Pampulha',exact:true}).click();
+    assert.match(await holiday.locator('#hours-status').innerText(),/Fechado durante as férias/);
+    assert.equal(await holiday.locator('.date-card[data-iso="2026-12-14"]').getAttribute('data-no-regular-service'),'true');
+    await holiday.locator('#tab-interno').click();
+    const bus=holiday.frameLocator('#interno-frame');
+    await bus.locator('#sheet').waitFor();
+    const vacationChip=bus.locator('.internal-day-filter [data-cat="feriasRecessos"]').first();
+    await vacationChip.waitFor();
+    assert.equal(await vacationChip.getAttribute('aria-pressed'),'true');
+    await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
+    assert.equal(await vacationChip.getAttribute('aria-pressed'),'false');
+    await vacationChip.click();
+    assert.equal(await vacationChip.getAttribute('aria-pressed'),'true');
+    // Alterar somente JSON no servidor: o iframe recebe storage event sem reload.
+    await holiday.evaluate(async()=>{
+      const c=window.HubAcademicCalendar;
+      const x=structuredClone(c.snapshot());
+      x.transportDepartures.DU10=['06:15','08:15'];
+      x.transportOverrides.push({date:'2026-12-14',category:'diasUteis',operates:true});
+      await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});
+    });
+    await holiday.waitForFunction(()=>document.getElementById('interno-frame').contentWindow.HubAcademicCalendar.departures('DU10',[]).join(',')==='06:15,08:15');
+    await holiday.reload({waitUntil:'domcontentloaded'});
+    await holiday.waitForFunction(()=>window.HubAcademicCalendar?.departures('DU10',[]).join(',')==='06:15,08:15');
+    assert.equal(await holiday.evaluate(()=>window.HubAcademicCalendar.transportDay().category),'diasUteis');
+    // Suspensão individual por lista vazia, sem acesso a horários inexistentes.
+    await holiday.evaluate(async()=>{
+      const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());
+      x.transportDepartures.DU10=[];
+      await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});
+    });
+    await holiday.locator('#tab-interno').click();
+    await bus.locator('#quick-linhas').click();
+    await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
+    await bus.locator('#bus-lines-list [data-line="DU10"]').click();
+    await bus.getByText('Linha sem saídas nesta escala.').waitFor();
+  }finally{await holiday.close();}
+
   // Um PWA instalado NÃO pode continuar executando app.js ou config.js
   // inválidos que tenham sido preservados pelo cache anterior ao deploy.
   const pwaPage=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'allow'});
+  await pwaPage.clock.setFixedTime(fixtureTime);
   await pwaPage.route('https://hub-fump-proxy.hubufmg.workers.dev/**',mockWorker);
   await pwaPage.route('https://firestore.googleapis.com/**',async route=>route.fulfill({
     status:200,contentType:'application/json',
@@ -352,6 +403,7 @@ try {
     try{localStorage.setItem('ruhoje:restaurant:v1','setorial-i');}catch{}
   });
   const busPage=await busContext.newPage();
+  await busPage.clock.setFixedTime(fixtureTime);
   // O CI não consulta tiles públicos do OSM. Simula falha do mapa-base sem
   // impedir os 49 pontos vetoriais, itinerários, horários e uso offline.
   await busPage.route('https://tile.openstreetmap.org/**',route=>route.abort());
@@ -446,6 +498,7 @@ try {
   try{
     for(const width of [375,390,412]){
       const mobile=await mobileContext.newPage();
+  await mobile.clock.setFixedTime(fixtureTime);
       await mobile.setViewportSize({width,height:812});
       let menuRequests=0;
       await mobile.route('https://hub-fump-proxy.hubufmg.workers.dev/**',route=>{menuRequests++;return route.fulfill({
@@ -606,6 +659,7 @@ try {
   });
   try{
     const design=await designContext.newPage();
+  await design.clock.setFixedTime(fixtureTime);
     await design.goto(url+'?aba=festas&festas-demo=1',{waitUntil:'domcontentloaded'});
     await design.locator('.festa-card--compact').waitFor({state:'visible'});
     const festDesktop=await design.evaluate(()=>{
@@ -650,6 +704,7 @@ try {
   });
   try{
     const narrow=await narrowDesignContext.newPage();
+  await narrow.clock.setFixedTime(fixtureTime);
     await narrow.route('https://hub-fump-proxy.hubufmg.workers.dev/**',
       route=>route.fulfill({status:200,contentType:'application/json',
         body:'{"id":6,"cardapios":[]}'}));
@@ -686,6 +741,7 @@ try {
   });
   try{
     const combined=await combinedCtx.newPage();
+  await combined.clock.setFixedTime(fixtureTime);
     await combined.route('https://tile.openstreetmap.org/**',route=>route.abort());
     await combined.route('**/externo/catalog/manifest.json',route=>route.fulfill({
       status:200,contentType:'application/json',
@@ -716,24 +772,24 @@ try {
     const gpsRequests=[];
     const pointTripRows=gzipSync(JSON.stringify({'14784087':[['qa-trip-1','R1','S1',5,36000,35000],['other-line','R2','S1',5,36000,35000]]}));
     const pointShard=shardForStop('14784087')+'.json.gz';
-    const seconds=Math.floor((Date.now()-Date.parse(today+'T00:00:00-03:00'))/1000);
+    const seconds=Math.floor((fixtureTime.getTime()-Date.parse(today+'T00:00:00-03:00'))/1000);
     const scheduleRows=gzipSync(JSON.stringify({'14784087':[['101','S1','BH Centro',[seconds+600,seconds+1200,seconds+1800]],['901','S1','BH Pampulha',[seconds+300,seconds+900]]]}));
     await combined.route('**/externo/catalog/arrivals/index.json',route=>route.fulfill({json:{schema:1,buckets:256,version:'synthetic-qa',validThrough:'20261231'}}));
     await combined.route('**/externo/catalog/arrivals/'+pointShard+'?*',route=>route.fulfill({status:200,body:scheduleRows,contentType:'application/gzip'}));
     const arrivalQueries=[];
     await combined.route('**/api/arrivals?*',route=>{
       const query=new URL(route.request().url()).searchParams;arrivalQueries.push({stop:query.get('stop'),routes:query.get('routes')});
-      const now=new Date().toISOString();return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{available:true,source:'SUMOB_GTFS_RT_TRIP_UPDATES',stopId:query.get('stop'),feedTimestamp:now,fetchedAt:now,items:[{routeId:'R1',tripId:'qa-trip-1',stopId:query.get('stop'),at:new Date(Date.now()+300000).toISOString(),lastFeedUpdateAt:now,eventType:'arrival'},{routeId:'R2',tripId:'other-line',stopId:query.get('stop'),at:new Date(Date.now()+420000).toISOString(),lastFeedUpdateAt:now,eventType:'arrival'}]}});
+      const now=fixtureNow().toISOString();return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{available:true,source:'SUMOB_GTFS_RT_TRIP_UPDATES',stopId:query.get('stop'),feedTimestamp:now,fetchedAt:now,items:[{routeId:'R1',tripId:'qa-trip-1',stopId:query.get('stop'),at:new Date(fixtureTime.getTime()+300000).toISOString(),lastFeedUpdateAt:now,eventType:'arrival'},{routeId:'R2',tripId:'other-line',stopId:query.get('stop'),at:new Date(fixtureTime.getTime()+420000).toISOString(),lastFeedUpdateAt:now,eventType:'arrival'}]}});
     });
     await combined.route('**/externo/catalog/rt-trips/index.json',route=>route.fulfill({json:{schema:1,buckets:256,version:'synthetic-qa',validThrough:'20261231',sizes:{[pointShard]:pointTripRows.byteLength}}}));
     await combined.route('**/externo/catalog/rt-trips/'+pointShard+'?*',route=>route.fulfill({status:200,body:pointTripRows,contentType:'application/gzip'}));
     await combined.route('**/externo/catalog/arrivals/calendar.json',route=>route.fulfill({json:{services:{S1:{start_date:'20260101',end_date:'20261231',monday:'1',tuesday:'1',wednesday:'1',thursday:'1',friday:'1',saturday:'1',sunday:'1'}},exceptions:{}}}));
     await combined.route('**/__hub_gps?**',route=>{
       gpsRequests.push(new URL(route.request().url()).searchParams.get('routes'));
-      const position={latitude:-19.8694,longitude:-43.9672,lastGpsFixAt:new Date().toISOString()};
+      const position={latitude:-19.8694,longitude:-43.9672,lastGpsFixAt:fixtureNow().toISOString()};
       // Resposta deliberadamente inclui veículos alheios, para provar filtro local.
       return route.fulfill({status:200,contentType:'application/json',
-        body:JSON.stringify({available:true,source:'GTFS_RT',fetchedAt:new Date().toISOString(),
+        body:JSON.stringify({available:true,source:'GTFS_RT',fetchedAt:fixtureNow().toISOString(),
           records:[{...position,routeId:'101',vehicleId:'qa-vehicle-1',tripId:'qa-trip-1',currentStopSequence:3},
             {...position,routeId:'101',vehicleId:'qa-vehicle-other-trip',tripId:'wrong-trip'},
             {...position,routeId:'101',vehicleId:'qa-vehicle-passed',tripId:'qa-trip-1',currentStopSequence:6},
@@ -923,6 +979,7 @@ try {
   });
   try{
     const validPage=await busValidCtx.newPage();
+  await validPage.clock.setFixedTime(fixtureTime);
     await validPage.route('https://tile.openstreetmap.org/**',route=>route.abort());
     await validPage.route('**/externo/catalog/manifest.json',route=>route.fulfill({
       status:200,contentType:'application/json',
@@ -961,6 +1018,7 @@ try {
   const firstVisit=await browser.newContext({serviceWorkers:'block'});
   try{
     const direct=await firstVisit.newPage();
+  await direct.clock.setFixedTime(fixtureTime);
     await direct.goto(url+'?festas-demo=1&aba=festas',{waitUntil:'domcontentloaded'});
     await direct.locator('.festas-page .festa-card--compact').waitFor({state:'visible'});
     assert.equal(await direct.locator('#restaurant-dialog').evaluate(el=>el.open),false);
@@ -986,7 +1044,7 @@ try {
         tipoPrato:id==='6'?'Prato protéico 1':'Prato protéico 3',descricaoPrato:'Bife de milho'
       }]:[])]}]
     }]}),{status:200,headers:{
-      'Content-Type':'application/json','X-Menu-Fetched-At':new Date().toISOString()
+      'Content-Type':'application/json','X-Menu-Fetched-At':fixtureNow().toISOString()
     }});
   }});
   await new Promise(resolve=>previewServer.listen(0,'127.0.0.1',resolve));
@@ -994,6 +1052,7 @@ try {
   const previewContext=await browser.newContext({serviceWorkers:'block'});
   try{
     const preview=await previewContext.newPage();
+  await preview.clock.setFixedTime(fixtureTime);
     await preview.goto(previewOrigin+'/',{waitUntil:'domcontentloaded'});
     const ruOptions=[
       ['RU Setorial I Campus Pampulha','6'],

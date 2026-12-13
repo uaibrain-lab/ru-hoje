@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "academic": "https://www.ufmg.br/a-universidade/calendario-escolar/",
+    "transport": "https://www.ufmg.br/transporte/",
+    "ru": "https://fump.ufmg.br/noticia/restaurantes-universitarios-terao-funcionamento-alterado-durante-as-ferias-escolares-da-ufmg/",
+    "ruCorrection": "https://vet.ufmg.br/fique-de-olho-avisos/recesso-administrativo-da-ufmg-dia-07-12/"
+  },
+  "breaks": [
+    {
+      "start": "2026-12-06",
+      "end": "2027-02-28",
+      "resume": "2027-03-01"
+    },
+    {
+      "start": "2027-07-04",
+      "end": "2027-08-01",
+      "resume": "2027-08-02"
+    },
+    {
+      "start": "2027-12-04",
+      "end": "2027-12-31",
+      "resume": null
+    }
+  ],
+  "regularHours": {
+    "setorial-i": {
+      "weekdays": {
+        "cafe": [
+          "06:40",
+          "08:15"
+        ],
+        "almoco": [
+          "10:30",
+          "14:00"
+        ],
+        "jantar": null
+      },
+      "saturday": {
+        "cafe": null,
+        "almoco": [
+          "11:00",
+          "13:00"
+        ],
+        "jantar": null
+      }
+    },
+    "setorial-ii": {
+      "weekdays": {
+        "cafe": null,
+        "almoco": [
+          "10:30",
+          "14:00"
+        ],
+        "jantar": [
+          "17:10",
+          "19:30"
+        ]
+      },
+      "saturday": {
+        "cafe": null,
+        "almoco": null,
+        "jantar": null
+      }
+    },
+    "saude": {
+      "weekdays": {
+        "cafe": [
+          "07:00",
+          "08:00"
+        ],
+        "almoco": [
+          "10:30",
+          "14:00"
+        ],
+        "jantar": [
+          "17:30",
+          "19:30"
+        ]
+      },
+      "saturday": {
+        "cafe": null,
+        "almoco": [
+          "11:30",
+          "13:00"
+        ],
+        "jantar": null
+      }
+    },
+    "direito": {
+      "weekdays": {
+        "cafe": [
+          "07:00",
+          "08:00"
+        ],
+        "almoco": [
+          "11:00",
+          "14:00"
+        ],
+        "jantar": [
+          "17:30",
+          "19:30"
+        ]
+      },
+      "saturday": {
+        "cafe": null,
+        "almoco": null,
+        "jantar": null
+      }
+    },
+    "ica": {
+      "weekdays": {
+        "cafe": [
+          "06:45",
+          "08:00"
+        ],
+        "almoco": [
+          "11:00",
+          "13:30"
+        ],
+        "jantar": [
+          "17:30",
+          "19:30"
+        ]
+      },
+      "saturday": {
+        "cafe": null,
+        "almoco": [
+          "11:15",
+          "13:00"
+        ],
+        "jantar": null
+      }
+    }
+  },
+  "ruPeriods": [
+    {
+      "start": "2026-12-07",
+      "end": "2027-02-28",
+      "resume": "2027-03-01",
+      "label": "Férias",
+      "units": {
+        "setorial-i": {
+          "weekdays": {
+            "cafe": null,
+            "almoco": null,
+            "jantar": null
+          },
+          "saturday": {
+            "cafe": null,
+            "almoco": null,
+            "jantar": null
+          },
+          "note": "Fechado durante as férias"
+        },
+        "direito": {
+          "weekdays": {
+            "cafe": null,
+            "almoco": null,
+            "jantar": null
+          },
+          "saturday": {
+            "cafe": null,
+            "almoco": null,
+            "jantar": null
+          },
+          "note": "Fechado durante as férias"
+        },
+        "setorial-ii": {
+          "weekdays": {
+            "cafe": [
+              "07:00",
+              "08:00"
+            ],
+            "almoco": [
+              "11:00",
+              "13:00"
+            ],
+            "jantar": [
+              "17:00",
+              "19:00"
+            ]
+          },
+          "saturday": {
+            "cafe": null,
+            "almoco": null,
+            "jantar": null
+          },
+          "note": "Somente primeiro andar"
+        },
+        "saude": {
+          "weekdays": {
+            "cafe": [
+              "07:00",
+              "08:00"
+            ],
+            "almoco": [
+              "11:00",
+              "13:00"
+            ],
+            "jantar": [
+              "17:00",
+              "19:00"
+            ]
+          },
+          "saturday": {
+            "cafe": null,
+            "almoco": null,
+            "jantar": null
+          },
+          "note": ""
+        },
+        "ica": {
+          "weekdays": {
+            "cafe": null,
+            "almoco": [
+              "11:00",
+              "13:00"
+            ],
+            "jantar": null
+          },
+          "saturday": {
+            "cafe": null,
+            "almoco": null,
+            "jantar": null
+          },
+          "note": ""
+        }
+      }
+    }
+  ],
+  "ruOverrides": [
+    {
+      "date": "2026-12-07",
+      "units": {
+        "setorial-ii": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "saude": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        }
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "units": {
+        "setorial-ii": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "saude": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        }
+      }
+    },
+    {
+      "date": "2026-12-24",
+      "units": {
+        "setorial-i": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "setorial-ii": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "saude": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "direito": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "ica": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        }
+      }
+    },
+    {
+      "date": "2026-12-25",
+      "units": {
+        "setorial-i": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "setorial-ii": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "saude": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "direito": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "ica": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        }
+      }
+    },
+    {
+      "date": "2026-12-31",
+      "units": {
+        "setorial-i": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "setorial-ii": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "saude": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "direito": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "ica": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        }
+      }
+    },
+    {
+      "date": "2027-01-01",
+      "units": {
+        "setorial-i": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "setorial-ii": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "saude": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "direito": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        },
+        "ica": {
+          "cafe": null,
+          "almoco": null,
+          "jantar": null
+        }
+      }
+    }
+  ],
+  "transportOverrides": [],
+  "transportDepartures": {}
+}

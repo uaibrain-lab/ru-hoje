@@ -1,0 +1,13 @@
+# Dados operacionais sem deploy
+
+Edite [public/data/operacao.json](../public/data/operacao.json) em main via PR. O site consulta o JSON público do GitHub a cada cinco minutos (mais o cache da distribuição do GitHub). Não há token no navegador, código remoto, escrita no Firestore nem deploy Firebase por alteração de dados. A primeira versão do leitor ainda precisa de deploy.
+
+- breaks: intervalos inclusivos de férias e data prevista de retorno; manter ordenados, sem sobreposição.
+- regularHours: horários usuais dos cinco RUs, com café, almoço e jantar; null = não atende.
+- ruPeriods: escalas temporárias por unidade; ruOverrides: exceções por data que prevalecem sobre todas as escalas. Datas ISO e horários HH:mm.
+- transportOverrides: categoria e operação por dia confirmado; transportDepartures: lista ordenada de horários por idRota existente (não altera traçado, pontos ou GPS).
+- sources: links oficiais UFMG/Fump. Não armazenar dados pessoais, segredos ou HTML.
+
+A aplicação valida o snapshot inteiro antes de substituir a última versão válida e mantém cache local compartilhado com o iframe. Se rede ou JSON falhar, mantém a última versão válida ou o fallback instalado. Para reverter, reverta o commit do JSON; não é necessário incrementar versões. Não editar academic-calendar.js para atualizações rotineiras. Os testes validam o schema do JSON publicado separadamente do fallback instalado, permitindo atualizações somente de dados. O cache HTTP do GitHub pode adicionar atraso; Cloudflare pode ser integrado posteriormente, sem alterar o formato. Rotas e pontos continuam embarcados nesta etapa.
+
+Para suspender uma linha em sua categoria, configure seu `idRota` em `transportDepartures` com `[]`. Para restaurar os horários embarcados, remova a chave. Para suspender todo o serviço em uma data, use `transportOverrides` com `operates: false`. Não confundir consulta manual de outra escala com previsão de partida para hoje.

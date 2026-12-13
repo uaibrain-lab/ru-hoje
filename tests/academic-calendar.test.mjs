@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {hoursFor,currentOpening,weeklySummary} from '../public/assets/hours.js';
+import {isNonOperatingDay} from '../public/assets/date-availability.js';
+const c=globalThis.HubAcademicCalendar;
+const time=(iso,h='12:00')=>new Date(iso+'T'+h+':00-03:00');
+test('CEPE: fronteiras de férias e semestre',()=>{
+  for(const [iso,expected] of [['2026-12-07','feriasRecessos'],['2027-02-26','feriasRecessos'],['2027-03-01','diasUteis'],['2027-07-05','feriasRecessos'],['2027-08-02','diasUteis'],['2027-12-06','feriasRecessos']])assert.equal(c.transportDay(time(iso)).category,expected);
+  assert.equal(c.transportDay(time('2026-12-13')).operates,false);
+  assert.equal(c.transportDay(time('2027-01-09')).category,'sabado');
+  assert.equal(c.localDate(new Date('2027-03-01T02:59:00Z')).iso,'2027-02-28');
+});
+test('Fump: horários, unidades fechadas, exceções e retorno',()=>{
+  for(const id of ['setorial-i','direito']){assert.deepEqual(hoursFor(id,'2026-12-14'),[]);assert.match(currentOpening(id,time('2026-12-14')).message,/férias/);assert.ok(hoursFor(id,'2027-03-01').length);}
+  assert.deepEqual(hoursFor('setorial-ii','2026-12-07'),[]);
+  assert.deepEqual(hoursFor('saude','2026-12-07'),[]);
+  assert.deepEqual(hoursFor('saude','2026-12-08'),[]);
+  for(const iso of ['2026-12-07','2026-12-08','2026-12-09'])assert.deepEqual(hoursFor('ica',iso).map(x=>[x.id,x.start,x.end]),[['almoco','11:00','13:00']]);
+  for(const iso of ['2026-12-24','2026-12-25','2026-12-31','2027-01-01','2027-01-09'])for(const id of ['saude','setorial-ii','ica'])assert.deepEqual(hoursFor(id,iso),[]);
+  assert.deepEqual(hoursFor('saude','2027-01-04').map(x=>[x.start,x.end]),[['07:00','08:00'],['11:00','13:00'],['17:00','19:00']]);
+  assert.equal(hoursFor('ica','2027-01-04').length,1);
+  assert.equal(isNonOperatingDay('2026-12-14','setorial-i'),true);
+  assert.equal(weeklySummary('saude','2026-12-24')[0].services.length,0);
+  assert.equal(hoursFor('saude','2027-03-01')[1].end,'14:00');
+});
+
+import {readFileSync} from 'node:fs';
+const remote=JSON.parse(readFileSync(new URL('../public/data/operacao.json',import.meta.url),'utf8'));
+test('JSON publicado e fallback válidos; rejeita dados incorretos',()=>{
+  assert.equal(c.valid(remote),true);assert.equal(c.valid(c.snapshot()),true);
+  for(const mutate of [x=>x.schemaVersion=2,x=>x.breaks[0].start='2026-02-30',x=>x.regularHours.saude.weekdays.cafe=['08:00','07:00'],x=>x.sources.ru='javascript:alert(1)',x=>x.transportDepartures.DU10=['99:00']]){const x=structuredClone(c.snapshot());mutate(x);assert.equal(c.valid(x),false)}
+});
+test('atualização remota atômica, horário alterado, erro preserva última versão e rollback',async()=>{
+  const baseline=structuredClone(c.snapshot());const x=structuredClone(baseline);x.regularHours.saude.weekdays.almoco=['11:20','13:40'];x.transportOverrides.push({date:'2027-03-01',category:'feriasRecessos',operates:false});x.transportDepartures.DU10=['07:00'];
+  const fetchJson=payload=>async()=>new Response(JSON.stringify(payload));
+  try{assert.equal(await c.refresh({force:true,fetchFn:fetchJson(x)}),true);assert.equal(hoursFor('saude','2027-03-01')[1].start,'11:20');assert.equal(c.transportDay(time('2027-03-01')).operates,false);assert.deepEqual(c.departures('DU10',[]),['07:00']);assert.equal(await c.refresh({force:true,fetchFn:fetchJson({schemaVersion:2})}),false);assert.equal(hoursFor('saude','2027-03-01')[1].start,'11:20');assert.equal(await c.refresh({force:true,fetchFn:async()=>{throw Error('offline')}}),false);assert.equal(c.snapshot().schemaVersion,1);}finally{await c.refresh({force:true,fetchFn:fetchJson(baseline)})}
+  assert.equal(hoursFor('saude','2027-03-01')[1].start,'10:30');
+});
+
+test('horários externos só apontam para IDs reais do catálogo dos internos',()=>{
+  const html=readFileSync(new URL('../public/interno/index.html',import.meta.url),'utf8');
+  const ids=new Set([...html.matchAll(/"idRota":"([^"]+)"/g)].map(m=>m[1]));
+  assert.ok(ids.size>0);
+  for(const id of Object.keys(remote.transportDepartures))assert.ok(ids.has(id),'idRota desconhecido: '+id);
+});
+
+test('lista vazia de partidas é válida e representa suspensão de uma linha',()=>{
+  const x=structuredClone(c.snapshot());x.transportDepartures.DU10=[];assert.equal(c.valid(x),true);
+  const html=readFileSync(new URL('../public/interno/index.html',import.meta.url),'utf8');assert.match(html,/if\(!hs\.length\)return/);
+});

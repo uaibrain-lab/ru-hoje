@@ -32,6 +32,8 @@ test('o controlador não solicita permissão de push e preserva ação nativa no
 
 test('o novo controlador é pré-cacheado e as versões de atualização coincidem', () => {
   assert.match(sw, /'\/assets\/pwa-install\.js'/);
-  assert.match(sw, /hub-v296-20261122-onibus-eta-confiavel/);
-  assert.match(read('public/assets/app.js'), /hub-v296-20261122-onibus-eta-confiavel/);
+  const version=sw.match(/const VERSION = '([^']+)'/)?.[1];
+  assert.match(version,/^hub-v\d+-\d{8}-[a-z0-9-]+$/);
+  assert.ok(read('public/assets/app.js').includes(version));
+  assert.match(sw, /'\/assets\/academic-calendar\.js'/);
 });

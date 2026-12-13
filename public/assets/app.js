@@ -325,10 +325,16 @@ function renderHours() {
   $('hours-status').textContent=(approachingClose && closingTime ? `Fecha em ${status.minutesRemaining} min · até ${closingTime}` : status.message) + (status.details?.toLowerCase().includes('café da manhã') ? ' · Exclusivo pra FUMP I, II e III' : '');
   $('hours-dot').className='hours-dot '+(status.state==='open'?'is-open':'is-closed');
   const list=$('hours-list');list.replaceChildren();
-  for(const block of weeklySummary(ru.id)) {
+  for(const block of weeklySummary(ru.id,sPauloParts().iso)) {
     const row=el('div','hours-row');
     row.append(el('strong','',block.day),el('span','',block.services.map(service => service.startsWith('Café da manhã') ? `${service} (Exclusivo pra FUMP I, II e III)` : service).join(' · ')||'Não atende'));
     list.append(row);
+  }
+  if(globalThis.HubAcademicCalendar.ruVacation(sPauloParts().iso)){
+    const source=el('a','','Escala de férias · Fump');
+    source.href=globalThis.HubAcademicCalendar.sources.ru;
+    source.target='_blank';source.rel='noopener noreferrer';
+    list.append(source);
   }
 }
 function openDialog() {
@@ -589,7 +595,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v296-20261122-onibus-eta-confiavel';
+  const releaseKey='ruhoje:sw-refresh:hub-v297-20261213-calendario-academico';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;
@@ -670,6 +676,7 @@ function boot() {
     if (!document.hidden && isMenuActive()) refreshLive();
     previousMealPeriod = currentPeriod;
   }
+  window.addEventListener('hub:operacao-updated',()=>{renderHours();renderDates();if(isMenuActive()){renderMenus();startPrefetch(state.selectedRu,state.selectedDate||sPauloParts().iso);}});
   setInterval(maybeTick,60_000); maybeTick();
   if(isMenuActive()){
     refreshLive();
