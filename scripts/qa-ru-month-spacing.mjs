@@ -1,6 +1,6 @@
 /**
  * Auditoria mobile do espaçamento entre o status do RU e o título do mês.
- * Verifica também o texto exibido para café da manhã em todos os pontos da UI.
+ * Verifica também que a restrição de café aparece exclusivamente no card da refeição.
  * Sem backend e sem dados reais.
  */
 import {readFile} from 'node:fs/promises';
@@ -12,8 +12,9 @@ const [css,app]=await Promise.all([
   readFile(new URL('../public/assets/app.js',import.meta.url),'utf8')
 ]);
 const wording='Exclusivo pra FUMP I, II e III';
-assert.equal(app.split(wording).length-1,3,
-  'O aviso de café deve aparecer no status, nos horários e no subtítulo');
+assert.equal(app.split(wording).length-1,1,
+  'O aviso de café deve aparecer somente no card de café');
+assert.match(app,/if\(mealId === 'cafe'\) title\.append\(el\('div','meal-subtitle','Exclusivo pra FUMP I, II e III'\)\)/);
 assert.ok(!/\bacesso restrito\b/i.test(app),
   'O café não deve usar o rótulo genérico antigo');
 const widths=[320,360,375,390,412,768,850,1024];
@@ -32,9 +33,9 @@ try{
           '<button class="restaurant-picker"><span>RU Setorial I</span></button>'+
           '<div class="hours-wrap" id="hours-wrap">'+
             '<div class="hours-status"><span class="hours-dot is-open"></span>'+
-              '<span id="hours-status">Aberto agora · fecha às 14h · '+wording+'</span></div>'+
+              '<span id="hours-status">Aberto agora · fecha às 14h</span></div>'+
             '<details class="hours-details"><summary aria-label="Ver horários"></summary>'+
-              '<div id="hours-list" class="hours-list">Segunda — Café da manhã ('+wording+')</div>'+
+              '<div id="hours-list" class="hours-list">Segunda — Café da manhã 6h40–8h15</div>'+
               '<p class="hours-caveat">Horários regulares.</p>'+
             '</details>'+
           '</div>'+
@@ -95,5 +96,5 @@ try{
     await page.close();
   }
   console.log('RU_MONTH_SPACING_PASS '+widths.length+' viewports');
-  console.log('FUMP_BREAKFAST_LABEL_PASS 3 pontos de exibição');
+  console.log('FUMP_BREAKFAST_LABEL_PASS apenas no card de café');
 }finally{await browser?.close();}
