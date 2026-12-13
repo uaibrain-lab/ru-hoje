@@ -12,9 +12,10 @@ test('CEPE: fronteiras de férias e semestre',()=>{
 });
 test('Fump: horários, unidades fechadas, exceções e retorno',()=>{
   for(const id of ['setorial-i','direito']){assert.deepEqual(hoursFor(id,'2026-12-14'),[]);assert.match(currentOpening(id,time('2026-12-14')).message,/férias/);assert.ok(hoursFor(id,'2027-03-01').length);}
-  assert.deepEqual(hoursFor('setorial-ii','2026-12-07').map(x=>x.id),['cafe','almoco']);
+  assert.deepEqual(hoursFor('setorial-ii','2026-12-07'),[]);
+  assert.deepEqual(hoursFor('saude','2026-12-07'),[]);
   assert.deepEqual(hoursFor('saude','2026-12-08'),[]);
-  assert.equal(hoursFor('ica','2026-12-08')[0].start,'11:00');
+  assert.equal(hoursFor('ica','2026-12-09')[0].start,'11:00');
   for(const iso of ['2026-12-24','2026-12-25','2026-12-31','2027-01-01','2027-01-09'])for(const id of ['saude','setorial-ii','ica'])assert.deepEqual(hoursFor(id,iso),[]);
   assert.deepEqual(hoursFor('saude','2027-01-04').map(x=>[x.start,x.end]),[['07:00','08:00'],['11:00','13:00'],['17:00','19:00']]);
   assert.equal(hoursFor('ica','2027-01-04').length,1);

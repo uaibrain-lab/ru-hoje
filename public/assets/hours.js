@@ -59,13 +59,13 @@ export function currentOpening(ruId, time=new Date()) {
       return {state:'closed',message:`Fechado · abre ${when}às ${shortHour(upcoming.start)}`,details:`Próxima refeição: ${upcoming.label.toLowerCase()}`};
     }
   }
-  return {state:'closed',message:'Sem horário regular disponível',details:''};
+  return {state:'closed',message:'Sem horário confirmado nos próximos dias',details:''};
 }
 export function weeklySummary(ruId,iso=null) {
   const rule=REGULAR_HOURS[ruId]; if(!rule) return [];
   const show=slots=>KEYS.flatMap(k=>slots[k]?[`${LABELS[k]} ${shortHour(slots[k][0])}–${shortHour(slots[k][1])}`]:[]);
   if(iso&&calendar.ruVacation(iso)){
-    const today=calendar.ruException(ruId,iso);
+    const today=calendar.ruException(ruId,iso)??(new Date(iso+'T12:00:00Z').getUTCDay()===6?rule.saturday:rule.weekdays);
     const typical=calendar.ruException(ruId,'2027-01-04');
     return [{day:'Hoje · férias',services:show(today||{})},{day:'Seg–sex · férias',services:show(typical||{})},{day:'Sábado e domingo',services:[]},{day:'Atenção',services:[ruId==='setorial-ii'?'Somente primeiro andar. Consulte exceções por data.':'Consulte exceções por data.']}];
   }
