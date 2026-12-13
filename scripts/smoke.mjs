@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}/`;
 // Fixtures de cardápio letivo precisam de uma data letiva estável, independente do CI.
-const fixtureTime=new Date('2026-11-23T15:00:00Z');
+const fixtureTime=new Date('2026-11-16T15:00:00Z');
 const fixtureNow=()=>new Date(fixtureTime);
 const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(fixtureNow())) p[x.type]=x.value;
 const today=`${p.year}-${p.month}-${p.day}`;
@@ -137,7 +137,7 @@ try {
   assert.ok(dotSchedule.some(({date})=>new Date(date+'T12:00:00Z').getUTCDay()===0));
   for(const {date,noService} of dotSchedule) {
     const weekday=new Date(date+'T12:00:00Z').getUTCDay();
-    assert.equal(noService,String(weekday===0),'Setorial I: apenas domingo tem bolinha');
+    assert.equal(noService,String(isNonOperatingDay(date,'setorial-i')),'Setorial I: indicador segue a escala');
   }
   assert.equal(await page.locator('.date-card[data-missing-menu]').count(),0,
     'Atributo legado de ausência de cardápio não deve continuar no calendário');
@@ -155,7 +155,7 @@ try {
   })));
   for(const {date,noService} of setorialII) {
     const weekday=new Date(date+'T12:00:00Z').getUTCDay();
-    assert.equal(noService,String(weekday===0||weekday===6),
+    assert.equal(noService,String(isNonOperatingDay(date,'setorial-ii')),
       'Setorial II: sábado e domingo têm bolinha');
   }
   const clockParts = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(fixtureNow()).filter(p=>p.type==='hour'||p.type==='minute').map(p=>[p.type,Number(p.value)]));

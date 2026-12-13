@@ -676,6 +676,7 @@ function boot() {
     if (!document.hidden && isMenuActive()) refreshLive();
     previousMealPeriod = currentPeriod;
   }
+  window.addEventListener('hub:operacao-updated',()=>{renderHours();renderDates();if(isMenuActive()){renderMenus();startPrefetch(state.selectedRu,state.selectedDate||sPauloParts().iso);}});
   setInterval(maybeTick,60_000); maybeTick();
   if(isMenuActive()){
     refreshLive();

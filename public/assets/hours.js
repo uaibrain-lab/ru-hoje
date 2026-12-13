@@ -1,29 +1,7 @@
 import './academic-calendar.js';
 const calendar=globalThis.HubAcademicCalendar;
 /** Horários regulares publicados pela FUMP. Não indicam funcionamento extraordinário. */
-const wd = (cafe, almoco, jantar) => ({cafe, almoco, jantar});
-export const REGULAR_HOURS = Object.freeze({
-  'setorial-i': {
-    weekdays: wd(['06:40','08:15'], ['10:30','14:00'], null),
-    saturday: wd(null, ['11:00','13:00'], null)
-  },
-  'setorial-ii': {
-    weekdays: wd(null, ['10:30','14:00'], ['17:10','19:30']),
-    saturday: wd(null, null, null)
-  },
-  saude: {
-    weekdays: wd(['07:00','08:00'], ['10:30','14:00'], ['17:30','19:30']),
-    saturday: wd(null, ['11:30','13:00'], null)
-  },
-  direito: {
-    weekdays: wd(['07:00','08:00'], ['11:00','14:00'], ['17:30','19:30']),
-    saturday: wd(null, null, null)
-  },
-  ica: {
-    weekdays: wd(['06:45','08:00'], ['11:00','13:30'], ['17:30','19:30']),
-    saturday: wd(null, ['11:15','13:00'], null)
-  }
-});
+export const REGULAR_HOURS = Object.freeze(calendar.snapshot().regularHours);
 const LABELS={cafe:'Café da manhã',almoco:'Almoço',jantar:'Jantar'};
 const KEYS=['cafe','almoco','jantar'];
 const TIMEZONE='America/Sao_Paulo';
@@ -37,7 +15,7 @@ export function brClock(date=new Date()) {
   return {iso:`${parts.year}-${parts.month}-${parts.day}`,minute:Number(parts.hour)*60+Number(parts.minute)};
 }
 export function hoursFor(ruId, iso) {
-  const rule=REGULAR_HOURS[ruId]; if(!rule) return [];
+  const rule=calendar.snapshot().regularHours[ruId]; if(!rule) return [];
   const weekday=new Date(`${iso}T12:00:00Z`).getUTCDay();
   const exception=calendar.ruException(ruId,iso);
   const data=exception!==null?exception:weekday===0?null:weekday===6?rule.saturday:rule.weekdays;
@@ -46,7 +24,8 @@ export function hoursFor(ruId, iso) {
 const addDay=(iso,days)=> {const d=new Date(`${iso}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 export function currentOpening(ruId, time=new Date()) {
   const clock=brClock(time);
-  if(calendar.ruVacation(clock.iso)&&['setorial-i','direito'].includes(ruId))return {state:'closed',message:'Fechado durante as férias · reabertura prevista em 1/3',details:''};
+  const period=calendar.ruPeriod(clock.iso),unit=period?.units[ruId];
+  if(unit&&KEYS.every(k=>!unit.weekdays[k]&&!unit.saturday[k])&&!hoursFor(ruId,clock.iso).length){const resume=period.resume?` · reabertura prevista em ${period.resume.split('-').reverse().slice(0,2).join('/')}`:'';return {state:'closed',message:(unit.note||'Fechado durante '+period.label.toLowerCase())+resume,details:''};}
   const slots=hoursFor(ruId,clock.iso);
   const open=slots.find(s=>clock.minute>=s.startMinute && clock.minute<s.endMinute);
   if(open) return {state:'open',message:`Aberto agora · fecha às ${shortHour(open.end)}`,details:`${open.label} · ${shortHour(open.start)}–${shortHour(open.end)}`,minutesRemaining:open.endMinute-clock.minute};
@@ -62,13 +41,13 @@ export function currentOpening(ruId, time=new Date()) {
   return {state:'closed',message:'Sem horário confirmado nos próximos dias',details:''};
 }
 export function weeklySummary(ruId,iso=null) {
-  const rule=REGULAR_HOURS[ruId]; if(!rule) return [];
+  const rule=calendar.snapshot().regularHours[ruId]; if(!rule) return [];
   const show=slots=>KEYS.flatMap(k=>slots[k]?[`${LABELS[k]} ${shortHour(slots[k][0])}–${shortHour(slots[k][1])}`]:[]);
-  if(iso&&calendar.ruVacation(iso)){
-    const today=calendar.ruException(ruId,iso)??(new Date(iso+'T12:00:00Z').getUTCDay()===6?rule.saturday:rule.weekdays);
-    const typical=calendar.ruException(ruId,'2027-01-04');
-    return [{day:'Hoje · férias',services:show(today||{})},{day:'Seg–sex · férias',services:show(typical||{})},{day:'Sábado e domingo',services:[]},{day:'Atenção',services:[ruId==='setorial-ii'?'Somente primeiro andar. Consulte exceções por data.':'Consulte exceções por data.']}];
+  const period=iso&&calendar.ruPeriod(iso),unit=period?.units[ruId];
+  if(unit){
+    return [{day:'Hoje · '+period.label,services:show(calendar.ruException(ruId,iso)||{})},{day:'Seg–sex · '+period.label,services:show(unit.weekdays)},{day:'Sábado',services:show(unit.saturday)},{day:'Domingo',services:[]},...(unit.note?[{day:'Atenção',services:[unit.note]}]:[])];
   }
+  if(iso&&calendar.ruException(ruId,iso)!==null)return [{day:'Hoje · horário especial',services:show(calendar.ruException(ruId,iso))},{day:'Seg–sex',services:show(rule.weekdays)},{day:'Sábado',services:show(rule.saturday)},{day:'Domingo',services:[]}];
   return [
     {day:'Seg–sex',services:show(rule.weekdays)},
     {day:'Sábado',services:show(rule.saturday)},
