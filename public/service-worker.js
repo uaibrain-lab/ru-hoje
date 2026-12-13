@@ -3,13 +3,13 @@
  * Cache permanece disponível offline, mas nunca congela uma versão antiga
  * de app.js, config.js ou seus imports após um deploy.
  */
-const VERSION = 'hub-v298-20261213-sentidos-municipais';
+const VERSION = 'hub-v299-20261213-dados-operacionais';
 const SHELL = [
   '/', '/index.html', '/interno', '/favicon.ico', '/config.js',
   '/assets/app.js', '/assets/onibus.js', '/assets/municipal-schedules.js', '/assets/municipal-realtime.js', '/assets/pwa-install.js', '/assets/vendor/leaflet-1.9.4.js',
   '/assets/vendor/leaflet-1.9.4.css', '/assets/fump-live.js', '/assets/fump-prefetch.js',
   '/assets/fump-parse.js', '/assets/dish-category.js',
-  '/assets/date-availability.js', '/assets/academic-calendar.js', '/assets/municipal-directions.js', '/assets/festas.js',
+  '/assets/date-availability.js', '/assets/academic-calendar.js', '/assets/municipal-directions.js', '/assets/municipal-catalog.js', '/assets/festas.js',
   '/assets/festas-core.js', '/assets/festas-backend.js',
   '/assets/festas-public-key.json', '/assets/hours.js', '/assets/styles.css',
   '/assets/restaurantes/setorial-i.webp',
@@ -29,7 +29,7 @@ const CORE = [
   '/assets/vendor/leaflet-1.9.4.js', '/assets/vendor/leaflet-1.9.4.css',
   '/assets/fump-live.js', '/assets/fump-parse.js',
   '/assets/fump-prefetch.js', '/assets/dish-category.js',
-  '/assets/date-availability.js', '/assets/academic-calendar.js', '/assets/municipal-directions.js', '/assets/hours.js', '/assets/styles.css'
+  '/assets/date-availability.js', '/assets/academic-calendar.js', '/assets/municipal-directions.js', '/assets/municipal-catalog.js', '/assets/hours.js', '/assets/styles.css'
 ];
 
 self.addEventListener('install', event => {

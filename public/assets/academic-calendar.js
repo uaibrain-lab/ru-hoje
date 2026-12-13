@@ -50,7 +50,8 @@
     (x.transportCatalog===undefined||(validCatalog(x.transportCatalog)&&Object.keys(x.transportDepartures).every(id=>x.transportCatalog.linhas.categoriasDias.some(g=>g.linhas.some(l=>l.idRota===id)))))&&
     (x.municipalDirectionRules===undefined||validateDirectionRules(x.municipalDirectionRules))&&
     (x.notices===undefined||validateNotices(x.notices))&&
-    (x.institutionalLinks===undefined||validateLinks(x.institutionalLinks));
+    (x.institutionalLinks===undefined||validateLinks(x.institutionalLinks))&&
+    (x.municipalCatalog===undefined||x.municipalCatalog===null||(exact(x.municipalCatalog,['commit','version'])&&/^[a-f0-9]{40}$/.test(x.municipalCatalog.commit)&&/^[0-9]{8,20}$/.test(x.municipalCatalog.version)));
   const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x)}return x};
   let active=freeze(FALLBACK),pending=null,lastAttempt=-Infinity;
   const parse=raw=>{if(typeof raw!=='string'||raw.length>MAX)throw Error('OPERACAO_SIZE');const x=JSON.parse(raw);if(!valid(x))throw Error('OPERACAO_INVALID');return freeze(x)};

@@ -6,6 +6,7 @@
 import {shardForStop,serviceActive} from './municipal-schedules.js';
 
 const ROOT='/externo/catalog/';
+const catalogFetch=(url,options)=>globalThis.HubMunicipalCatalog?.fetch(url,options)??fetch(url,options);
 // Static GTFS shards never change within a catalog version. Cache only the
 // rows for selected stops (not entire 256 buckets) to save mobile memory.
 const stopRowsCache=new Map();
@@ -150,7 +151,7 @@ async function loadTripRowsForStop(stopId,fetchFn){
   // Only the default network fetch uses the in-memory cache. Explicit
   // fetchFn injection (QA or a new backend) always revalidates every file.
   const key=index.version+'|'+String(stopId);
-  const useCache=fetchFn===fetch;
+  const useCache=fetchFn===catalogFetch;
   let cached=useCache?stopRowsCache.get(key):null;
   if(cached&&cached.size!==size){
     stopRowsCache.delete(key);
@@ -184,7 +185,7 @@ async function loadTripRowsForStop(stopId,fetchFn){
   }
   return {rows,calendar};
 }
-export async function tripDelaysForStop(stopId,updates,{fetchFn=fetch,now=Date.now()}={}){
+export async function tripDelaysForStop(stopId,updates,{fetchFn=catalogFetch,now=Date.now()}={}){
   if(!/^[0-9]{1,20}$/.test(String(stopId))||!Array.isArray(updates)||
      updates.length>250)throw Error('TRIP_INDEX_BAD_INPUT');
   if(!updates.length)return [];
@@ -224,7 +225,7 @@ export function filterVehiclesForStop(records,rows,catalogRoutes,calendar){
     });
   });
 }
-export async function vehiclePositionsForStop(stopId,records,catalogRoutes,{fetchFn=fetch}={}){
+export async function vehiclePositionsForStop(stopId,records,catalogRoutes,{fetchFn=catalogFetch}={}){
   if(!Array.isArray(records)||!records.length)return [];
   const {rows,calendar}=await loadTripRowsForStop(stopId,fetchFn);
   return filterVehiclesForStop(records,rows,catalogRoutes,calendar);
