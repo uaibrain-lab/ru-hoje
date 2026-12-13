@@ -1,0 +1,34 @@
+name: Validar PowerShell da homologacao
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/Preparar-Homologacao-Release.ps1
+      - .github/workflows/validate-homologacao-powershell.yml
+  pull_request:
+    paths:
+      - scripts/Preparar-Homologacao-Release.ps1
+      - .github/workflows/validate-homologacao-powershell.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parse:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse using Windows PowerShell 5.1 (no deploy)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Join-Path $env:GITHUB_WORKSPACE 'scripts/Preparar-Homologacao-Release.ps1'
+          $tokens = $null
+          $errors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$errors)
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; throw 'PowerShell syntax invalid' }
+          $names = @($ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
+          foreach ($name in @('RunId','ExpectedHubSha','Apply')) {
+            if ($name -notin $names) { throw "Missing parameter: $name" }
+          }
+          if ((Get-Content -LiteralPath $file).Count -gt 160) { throw 'Unexpected script size' }
+          Write-Host 'POWERSHELL_PARSE_OK'
