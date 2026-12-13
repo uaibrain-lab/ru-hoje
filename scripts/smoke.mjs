@@ -335,6 +335,18 @@ try {
     assert.equal(await vacationChip.getAttribute('aria-pressed'),'false');
     await vacationChip.click();
     assert.equal(await vacationChip.getAttribute('aria-pressed'),'true');
+    // Alterar somente JSON no servidor: o iframe recebe storage event sem reload.
+    await holiday.evaluate(async()=>{
+      const c=window.HubAcademicCalendar;
+      const x=structuredClone(c.snapshot());
+      x.transportDepartures.DU10=['06:15','08:15'];
+      x.transportOverrides.push({date:'2026-12-14',category:'diasUteis',operates:true});
+      await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});
+    });
+    await holiday.waitForFunction(()=>document.getElementById('interno-frame').contentWindow.HubAcademicCalendar.departures('DU10',[]).join(',')==='06:15,08:15');
+    await holiday.reload({waitUntil:'domcontentloaded'});
+    await holiday.waitForFunction(()=>window.HubAcademicCalendar?.departures('DU10',[]).join(',')==='06:15,08:15');
+    assert.equal(await holiday.evaluate(()=>window.HubAcademicCalendar.transportDay().category),'diasUteis');
   }finally{await holiday.close();}
 
   // Um PWA instalado NÃO pode continuar executando app.js ou config.js

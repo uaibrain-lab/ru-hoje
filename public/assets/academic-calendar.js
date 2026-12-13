@@ -23,7 +23,7 @@
     Array.isArray(x.transportOverrides)&&x.transportOverrides.length<=500&&unique(x.transportOverrides,'date')&&x.transportOverrides.every(o=>obj(o)&&iso(o.date)&&typeof o.operates==='boolean'&&CATS.includes(o.category))&&
     obj(x.transportDepartures)&&Object.keys(x.transportDepartures).length<=100&&Object.entries(x.transportDepartures).every(([id,times])=>/^[A-Za-z0-9_-]{1,30}$/.test(id)&&Array.isArray(times)&&times.length<=250&&times.every((t,i)=>clock(t)&&(!i||times[i-1]<t)));
   const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x)}return x};
-  let active=freeze(FALLBACK),pending=null,lastAttempt=0;
+  let active=freeze(FALLBACK),pending=null,lastAttempt=-Infinity;
   const parse=raw=>{if(typeof raw!=='string'||raw.length>MAX)throw Error('OPERACAO_SIZE');const x=JSON.parse(raw);if(!valid(x))throw Error('OPERACAO_INVALID');return freeze(x)};
   try{const raw=root.localStorage?.getItem(KEY);if(raw)active=parse(raw)}catch{}
   const snapshot=()=>active;
