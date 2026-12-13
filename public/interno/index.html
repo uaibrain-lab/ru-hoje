@@ -420,6 +420,9 @@ i{font-style:normal;font-size:14px;font-weight:400}
 #sheet .internal-day-filter{display:flex;align-items:center;margin:0 0 8px}
 #sheet .internal-day-filter select{width:auto;max-width:100%;min-height:40px;padding:7px 28px 7px 12px;font:inherit;font-size:13px;font-weight:650;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:9px;cursor:pointer;color-scheme:light dark}
 #sheet .internal-day-filter select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* O seletor já fornece o espaço acima do aviso. Separar o texto do primeiro cartão. */
+#sheet .internal-transport-group > .note{margin:0 0 10px;line-height:1.45}
+#sheet .internal-transport-group > .note:has(+ .note){margin-bottom:4px}
 #sheet .nearby-more{display:block;width:100%;min-height:40px;margin:5px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink);font-size:13px;font-weight:650;cursor:pointer}
 #sheet .nearby-hint{font-size:12px;color:var(--mut);margin:6px 0 10px;line-height:1.45}
 .internal-line-family{margin:0 0 7px}
