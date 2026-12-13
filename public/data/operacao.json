@@ -11793,5 +11793,8 @@
       "kind": "footer"
     }
   ],
-  "municipalCatalog": null
+  "municipalCatalog": {
+    "commit": "3390361caad362fd8125bc1fce38fffbedd6e460",
+    "version": "202612131932"
+  }
 }
