@@ -25,6 +25,12 @@
     const origin=station(first),terminal=station(last);
     const circular=ids.length>1&&(String(ids[0])===String(ids.at(-1))||(origin&&terminal&&same(origin,terminal)));
     const q=qualifier(raw,route),parts=split(route?.name);
+    // Some complete round trips close at a neighboring stop instead of the
+    // exact starting stop. Only a reviewed multi-leg pattern can override
+    // the ordinary one-way classification; never use its headsign for both legs.
+    const known=reviewedRule(pattern,route);
+    if(!circular&&known&&new Set(known.segments.map(s=>norm(s.destination))).size>1)
+      return {circular:false,multiLeg:true,destination:'',via:clean(route?.name),qualifier:q,raw};
     let destination='',via='';
     if(circular){
       // Only remove the known anchor, not arbitrary slashes within a destination.
@@ -50,9 +56,12 @@
   // The reviewed overrides are supplied by the validated operational snapshot.
   // Keep a fallback for standalone tests / older snapshots.
   const fallbackRules=[{"patternId":"1ae14649cb9ebe3ee05c","routeCode":"51","firstStop":"15252267","lastStop":"15252267","segments":[{"from":"14787633","through":"14791785","destination":"Centro / Hospitais"},{"from":"14791783","through":"14787629","destination":"Estação Pampulha"}],"stopSequence":["15252267","14787633","14784602","14791950","14785247","14792178","14785449","14787381","14789161","14784208","14790093","14792388","14786043","14788964","14791785","14792447","14787448","14793331","14786267","14790499","14793042","14792114","14787564","14787392","14784365","14787449","14792447","14791783","14788960","14786042","14792387","14790090","14784205","14789162","14787384","14785451","14792173","14785245","14791948","14784597","14787629","15252267"]},{"patternId":"7a33815830de10c80f83","routeCode":"51","firstStop":"15252267","lastStop":"15252267","segments":[{"from":"14788322","through":"14791223","destination":"Centro / Hospitais"},{"from":"14790563","through":"14788303","destination":"Estação Pampulha"}],"stopSequence":["15252267","14788322","14792706","14791501","14790801","14786066","14786818","14789834","14784783","14788533","14791734","14785613","14789921","14791822","14791223","14787448","14793331","14786267","14790499","14793042","14792114","14787564","14787392","14784365","14787449","14792447","14790563","14790037","14786168","14793058","14786874","14784914","14788109","14786790","14786047","14790315","14789608","14792730","14787118","14785162","14788303","15252267"]}];
-  function reviewedDirection(pattern,route,stopId){
+  function reviewedRule(pattern,route){
     const rules=root.HubAcademicCalendar?.municipalDirectionRules?.()??fallbackRules;
-    const rule=rules.find(r=>r.patternId===String(pattern.id)&&r.routeCode===String(route?.code));
+    return rules.find(r=>r.patternId===String(pattern?.id)&&r.routeCode===String(route?.code));
+  }
+  function reviewedDirection(pattern,route,stopId){
+    const rule=reviewedRule(pattern,route);
     const ids=pattern.stops||[];
     if(!rule||ids.length!==rule.stopSequence.length||ids.some((id,i)=>String(id)!==rule.stopSequence[i]))return null;
     const occurrences=ids.map((id,i)=>String(id)===String(stopId)?i:-1).filter(i=>i>=0);
@@ -92,7 +101,7 @@
       for(const candidate of siblings){
         if(candidate===pattern||String(candidate.route)!==String(pattern.route)||String(candidate.route)!==String(route?.id))continue;
         const seq=candidate.stops||[],d=describe(candidate,route,stops);
-        if(d.circular||!d.destination||seq.length<3)continue;
+        if(d.circular||d.multiLeg||!d.destination||seq.length<3)continue;
         const approach=terminalApproach(ids,seq,stops,candidate,d);
         if(approach)segments.push(approach);
         if(seq.length>=ids.length)continue;
@@ -132,6 +141,7 @@
     const d=describe(pattern,route,stops),ids=pattern?.stops||[];
     if(!ids.some(id=>String(id)===String(stopId)))return null;
     const reviewed=reviewedDirection(pattern,route,stopId);if(reviewed)return reviewed;
+    if(d.multiLeg)return null;
     if(!d.circular)return d.destination||null;
     return segmentDirection(pattern,route,stops,stopId,siblings);
   }
@@ -140,6 +150,7 @@
     const direction=stopId==null?null:directionAtStop(pattern,route,stops,stopId,siblings);
     let title;
     if(direction)title=direction;
+    else if(d.multiLeg)title=d.via?d.via+' · ida e volta':'Ida e volta';
     else if(d.circular)title=d.via?'Via '+d.via+' · circular':'Circular'+(station(d.destination)?' · '+d.destination:'');
     else title=d.destination||'Destino não informado';
     if(d.qualifier&&!norm(title).includes(norm(d.qualifier)))title+=' · '+d.qualifier;
