@@ -937,7 +937,7 @@ try {
     const internalPoints=sheet.locator('#list [data-stop]');
     const municipalPoints=sheet.locator('#list [data-ext-stop]');
     assert.equal(await internalPoints.count(),3);
-    assert.equal(await municipalPoints.count(),2,'Fixture municipal tem dois pontos; exibir ambos');
+    assert.equal(await municipalPoints.count(),3,'Fixture municipal tem três pontos; exibir todos');
     const nearestIds=await internalPoints.evaluateAll(nodes=>nodes.map(n=>n.dataset.stop));
     const internalStopStar=sheet.locator('#list [data-fav-stop-list]').nth(1);
     const stopId=await internalStopStar.getAttribute('data-fav-stop-list');
