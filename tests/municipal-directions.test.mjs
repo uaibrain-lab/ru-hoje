@@ -101,3 +101,15 @@ test('aproximação parcial não aceita parada repetida, ordem invertida ou quat
   assert.equal(api.directionAtStop({...p,stops:['P','A','Y','X','Y','Z','W','P']},r,s,'Y',[leg]),null);
   assert.equal(api.directionAtStop(p,r,s,'Y',[{...leg,headsign:'Outro bairro'}]),null);
 });
+
+test('regra revisada só funciona na sequência exata e aceita correção de dados',()=>{
+  const p=fixture.patterns.find(p=>p.id==='1ae14649cb9ebe3ee05c'),r=fixture.route,s=fixture.stops;
+  const original=globalThis.HubAcademicCalendar;
+  try{
+    globalThis.HubAcademicCalendar={municipalDirectionRules:()=>[{patternId:p.id,routeCode:'51',firstStop:p.stops[0],lastStop:p.stops.at(-1),stopSequence:p.stops,segments:[{from:'14791950',through:'14791950',destination:'Centro — teste'}]}]};
+    assert.equal(api.directionAtStop(p,r,s,'14791950'),'Centro — teste');
+    assert.equal(api.directionAtStop({...p,stops:[...p.stops.slice(0,4),'999',...p.stops.slice(5)]},r,s,'14791950'),null);
+    globalThis.HubAcademicCalendar={municipalDirectionRules:()=>[]};
+    assert.equal(api.directionAtStop(p,r,s,'14791950'),null);
+  }finally{if(original===undefined)delete globalThis.HubAcademicCalendar;else globalThis.HubAcademicCalendar=original;}
+});

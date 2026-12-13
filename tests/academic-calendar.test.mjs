@@ -54,3 +54,11 @@ test('catálogo remoto valida paradas, trajetos, coordenadas e referências',()=
   for(const mutate of [x=>x.paradas[0].coordenadas=[100,0],x=>x.paradas[0].nome='<img src=x>',x=>x.paradas.push(x.paradas[0]),x=>x.linhas.categoriasDias[0].linhas[0].itinerarioParadasIds.push('P999'),x=>x.linhas.categoriasDias[0].linhas[0].corHex='red;position:fixed']){const x=structuredClone(d);mutate(x);assert.equal(c.validCatalog(x),false)}
   const x=structuredClone(remote);x.transportDepartures.UNKNOWN=['07:00'];assert.equal(c.valid(x),false);
 });
+
+test('avisos, links e regras de sentido são dados validados e opcionais',()=>{
+  const c=globalThis.HubAcademicCalendar,x=structuredClone(c.snapshot());
+  x.notices=[{id:'qa',scope:'ru',start:'2026-12-13',end:'2026-12-14',text:'Aviso de teste'}];
+  x.institutionalLinks=[{id:'catm',kind:'footer',label:'CATM',url:'https://www.instagram.com/catmufmg/'}];
+  assert.equal(c.valid(x),true);
+  for(const mutate of [y=>y.notices[0].text='<script>',y=>y.notices[0].end='2026-01-01',y=>y.institutionalLinks[0].url='javascript:alert(1)',y=>y.municipalDirectionRules=[{patternId:'bad',routeCode:'51',firstStop:'1',lastStop:'1',stopSequence:['1','2','1'],segments:[{from:'1',through:'2',destination:'Centro'}]}]]){const y=structuredClone(x);mutate(y);assert.equal(c.valid(y),false)}
+});

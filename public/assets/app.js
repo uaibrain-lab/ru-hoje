@@ -31,6 +31,18 @@ const GROUP_ICONS = Object.freeze({
 const $ = (id) => document.getElementById(id);
 const state = { selectedRu: null, selectedDate: null, ingredientCatalog: null, ingredientCatalogPromise: null, liveMenus: new Map(), liveStatus: new Map(), liveChecks: new Map(), livePending: new Map(), prefetchChecks: new Map(), prefetchQuota: {date:'',count:0}, prefetchGeneration: 0, prefetchActiveKey: null };
 
+function renderOperationalContent(){
+  const calendar=globalThis.HubAcademicCalendar;
+  const notices=$('ru-operational-notices'),links=$('institutional-links'),footer=$('institutional-footer');
+  if(notices){const items=calendar.notices('ru');notices.replaceChildren(...items.map(n=>{
+    const p=document.createElement('p');p.className='notice';p.textContent=n.text;
+    if(n.url){const link=document.createElement('a');link.href=n.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=' Saiba mais';p.append(link)}return p;
+  }));notices.hidden=!items.length;}
+  const items=calendar.institutionalLinks(),main=items.find(l=>l.kind==='footer');
+  if(footer&&main){footer.href=main.url;footer.textContent=main.label;}
+  if(links){const other=items.filter(l=>l.kind==='about');const h=document.createElement('h3');h.textContent='Links úteis';
+    links.replaceChildren(h,...other.map(l=>{const p=document.createElement('p'),a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=l.label;p.append(a);return p}));links.hidden=!other.length;}
+}
 function readStore(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function writeStore(key, value) { try { localStorage.setItem(key, value); } catch {} }
 function sPauloParts(date = new Date()) {
@@ -670,14 +682,14 @@ function boot() {
     if (clock.iso !== previousToday) {
       if (state.selectedDate === previousToday) state.selectedDate = clock.iso;
       cancelPrefetch();
-      previousToday = clock.iso; renderDates({scroll:true}); if(isMenuActive()){renderMenus();refreshLive({force:true});startPrefetch(state.selectedRu,state.selectedDate);}
+      previousToday = clock.iso; renderOperationalContent(); renderDates({scroll:true}); if(isMenuActive()){renderMenus();refreshLive({force:true});startPrefetch(state.selectedRu,state.selectedDate);}
     } else if (previousMealPeriod !== currentPeriod && isMenuActive()) renderMenus();
     renderHours();
     if (!document.hidden && isMenuActive()) refreshLive();
     previousMealPeriod = currentPeriod;
   }
-  window.addEventListener('hub:operacao-updated',()=>{renderHours();renderDates();if(isMenuActive()){renderMenus();startPrefetch(state.selectedRu,state.selectedDate||sPauloParts().iso);}});
-  setInterval(maybeTick,60_000); maybeTick();
+  window.addEventListener('hub:operacao-updated',()=>{renderOperationalContent();renderHours();renderDates();if(isMenuActive()){renderMenus();startPrefetch(state.selectedRu,state.selectedDate||sPauloParts().iso);}});
+  renderOperationalContent();setInterval(maybeTick,60_000); maybeTick();
   if(isMenuActive()){
     refreshLive();
     // Dias futuros podem estar publicados mesmo que o dia atual esteja vazio.

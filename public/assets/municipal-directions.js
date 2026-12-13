@@ -47,12 +47,19 @@
     }else destination=base||clean(last)||'';
     return {circular:false,destination,via:'',qualifier:q,raw};
   }
-  // Audited 51 corridor boundaries: the shared downtown stop must never be assigned
-  // to either direction by stop ID alone. Match both pattern ID and actual anchors.
-  const boundaries={
-    '1ae14649cb9ebe3ee05c':['14791785','14791783'],
-    '7a33815830de10c80f83':['14791223','14790563']
-  };
+  // The reviewed overrides are supplied by the validated operational snapshot.
+  // Keep a fallback for standalone tests / older snapshots.
+  const fallbackRules=[{"patternId":"1ae14649cb9ebe3ee05c","routeCode":"51","firstStop":"15252267","lastStop":"15252267","segments":[{"from":"14787633","through":"14791785","destination":"Centro / Hospitais"},{"from":"14791783","through":"14787629","destination":"Estação Pampulha"}],"stopSequence":["15252267","14787633","14784602","14791950","14785247","14792178","14785449","14787381","14789161","14784208","14790093","14792388","14786043","14788964","14791785","14792447","14787448","14793331","14786267","14790499","14793042","14792114","14787564","14787392","14784365","14787449","14792447","14791783","14788960","14786042","14792387","14790090","14784205","14789162","14787384","14785451","14792173","14785245","14791948","14784597","14787629","15252267"]},{"patternId":"7a33815830de10c80f83","routeCode":"51","firstStop":"15252267","lastStop":"15252267","segments":[{"from":"14788322","through":"14791223","destination":"Centro / Hospitais"},{"from":"14790563","through":"14788303","destination":"Estação Pampulha"}],"stopSequence":["15252267","14788322","14792706","14791501","14790801","14786066","14786818","14789834","14784783","14788533","14791734","14785613","14789921","14791822","14791223","14787448","14793331","14786267","14790499","14793042","14792114","14787564","14787392","14784365","14787449","14792447","14790563","14790037","14786168","14793058","14786874","14784914","14788109","14786790","14786047","14790315","14789608","14792730","14787118","14785162","14788303","15252267"]}];
+  function reviewedDirection(pattern,route,stopId){
+    const rules=root.HubAcademicCalendar?.municipalDirectionRules?.()??fallbackRules;
+    const rule=rules.find(r=>r.patternId===String(pattern.id)&&r.routeCode===String(route?.code));
+    const ids=pattern.stops||[];
+    if(!rule||ids.length!==rule.stopSequence.length||ids.some((id,i)=>String(id)!==rule.stopSequence[i]))return null;
+    const occurrences=ids.map((id,i)=>String(id)===String(stopId)?i:-1).filter(i=>i>=0);
+    if(occurrences.length!==1)return null;
+    const i=occurrences[0],matches=rule.segments.filter(s=>i>=ids.indexOf(s.from)&&i<=ids.indexOf(s.through));
+    return matches.length===1?matches[0].destination:null;
+  }
   // A circuit can contain a complete independent, non-circular journey of the
   // same route. Require exact stop IDs in the same order, anchored at one end
   // of the circuit, and a unique occurrence. Never infer by distance or midpoint.
@@ -124,20 +131,9 @@
   function directionAtStop(pattern,route,stops,stopId,siblings=[]){
     const d=describe(pattern,route,stops),ids=pattern?.stops||[];
     if(!ids.some(id=>String(id)===String(stopId)))return null;
+    const reviewed=reviewedDirection(pattern,route,stopId);if(reviewed)return reviewed;
     if(!d.circular)return d.destination||null;
-    const segment=segmentDirection(pattern,route,stops,stopId,siblings);
-    if(segment)return segment;
-    if(String(route?.code)!=='51'||!same(d.destination,'Estação Pampulha'))return null;
-    const rule=boundaries[String(pattern.id)];
-    if(!rule)return null;
-    const [out,back]=rule.map(id=>ids.indexOf(id));
-    if(out<1||back<=out||back>=ids.length-1||ids[0]!==ids.at(-1))return null;
-    const occurrences=ids.map((id,i)=>String(id)===String(stopId)?i:-1).filter(i=>i>=0);
-    if(occurrences.length!==1)return null;
-    const i=occurrences[0];
-    if(i>0&&i<=out)return 'Centro / Hospitais';
-    if(i>=back&&i<ids.length-1)return 'Estação Pampulha';
-    return null;
+    return segmentDirection(pattern,route,stops,stopId,siblings);
   }
   function label(pattern,route,stops,stopId,siblings=[]){
     const d=describe(pattern,route,stops);
