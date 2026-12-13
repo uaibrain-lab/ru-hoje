@@ -334,12 +334,12 @@ function renderHours() {
   const status=currentOpening(ru.id);
   const approachingClose=status.state==='open' && status.minutesRemaining<=20;
   const closingTime=status.message.match(/fecha às (.+)$/)?.[1];
-  $('hours-status').textContent=(approachingClose && closingTime ? `Fecha em ${status.minutesRemaining} min · até ${closingTime}` : status.message) + (status.details?.toLowerCase().includes('café da manhã') ? ' · Exclusivo pra FUMP I, II e III' : '');
+  $('hours-status').textContent=(approachingClose && closingTime ? `Fecha em ${status.minutesRemaining} min · até ${closingTime}` : status.message);
   $('hours-dot').className='hours-dot '+(status.state==='open'?'is-open':'is-closed');
   const list=$('hours-list');list.replaceChildren();
   for(const block of weeklySummary(ru.id,sPauloParts().iso)) {
     const row=el('div','hours-row');
-    row.append(el('strong','',block.day),el('span','',block.services.map(service => service.startsWith('Café da manhã') ? `${service} (Exclusivo pra FUMP I, II e III)` : service).join(' · ')||'Não atende'));
+    row.append(el('strong','',block.day),el('span','',block.services.join(' · ')||'Não atende'));
     list.append(row);
   }
   if(globalThis.HubAcademicCalendar.ruVacation(sPauloParts().iso)){
