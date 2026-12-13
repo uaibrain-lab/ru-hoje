@@ -332,6 +332,16 @@ try {
     await daySelect.waitFor();
     assert.equal(await daySelect.inputValue(),'feriasRecessos');
     assert.equal(await daySelect.locator('option').count(),3);
+    // Avisos de operação não podem ficar colados no primeiro cartão.
+    const internalGroup=bus.locator('#list .internal-transport-group');
+    const gap=await internalGroup.evaluate(group=>{
+      const notes=group.querySelectorAll(':scope > .note');
+      const first=group.querySelector(':scope > .bus-fav-row');
+      if(!notes.length||!first)throw Error('Fixture de aviso e ponto ausente');
+      return first.getBoundingClientRect().top-notes[notes.length-1].getBoundingClientRect().bottom;
+    });
+    assert.ok(gap>=9&&gap<=12,'Espaçamento do aviso de operação: '+gap+'px');
+
     await daySelect.selectOption('diasUteis');
     assert.equal(await daySelect.inputValue(),'diasUteis');
     await daySelect.selectOption('feriasRecessos');
