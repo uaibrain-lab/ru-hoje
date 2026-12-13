@@ -866,7 +866,7 @@ function selectedMunicipalPattern(code=view.code){
 }
 function municipalDirectionLabels(variants,code,stopId=null){
   const route=externalRoutes.find(r=>r.code.toUpperCase()===String(code).toUpperCase());
-  return globalThis.HubMunicipalDirections.labels(variants,route,externalStops,stopId);
+  return globalThis.HubMunicipalDirections.labels(variants,route,externalStops,stopId,municipalLinePatterns(code));
 }
 function contextualDirectionSelector(){
   const variants=contextualMunicipalPatterns();
@@ -1169,7 +1169,7 @@ async function populateMunicipalStop(id){
 }
 function directionConsensus(route,stop){
   const variants=municipalLinePatterns(route.code).filter(p=>p.stops.some(id=>String(id)===String(stop)));
-  return globalThis.HubMunicipalDirections.consensusAtStop(variants,route,externalStops,stop);
+  return globalThis.HubMunicipalDirections.consensusAtStop(variants,route,externalStops,stop,municipalLinePatterns(route.code));
 }
 function scheduledDirectionLabel(row,stop){
   const variants=municipalLinePatterns(row.code).filter(p=>p.stops.some(id=>String(id)===String(stop)));
@@ -1177,7 +1177,7 @@ function scheduledDirectionLabel(row,stop){
   const matches=variants.filter(p=>String(p.headsign||'').trim().toLocaleLowerCase('pt-BR')===raw.toLocaleLowerCase('pt-BR'));
   const route=externalRoutes.find(r=>r.code.toUpperCase()===String(row.code).toUpperCase());
   const candidates=matches.length?matches:variants;
-  const consensus=globalThis.HubMunicipalDirections.consensusAtStop(candidates,route,externalStops,stop);
+  const consensus=globalThis.HubMunicipalDirections.consensusAtStop(candidates,route,externalStops,stop,municipalLinePatterns(row.code));
   if(consensus)return consensus;
   if(matches.length===1)return municipalDirectionLabels(matches,row.code,stop)[0];
   return raw?raw+' · sentido não confirmado':'Sentido não confirmado';

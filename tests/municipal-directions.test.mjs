@@ -57,3 +57,27 @@ test('ponto com nome de estação não apaga o bairro declarado',()=>{
   const s={...stops,Z:['Estação Ponto São José']};
   assert.equal(label({headsign:'Jardim Alvorada',stops:['B','Z']},{code:'3501A',name:'Jardim Alvorada/São Marcos'},s),'Jardim Alvorada · até São José');
 });
+
+const segmentFixture=JSON.parse(readFileSync(new URL('./fixtures/municipal-circular-segments.json',import.meta.url),'utf8'));
+test('607 real: ciclo contém duas viagens independentes completas',()=>{
+  const r=segmentFixture.routes.find(r=>r.code==='607'),siblings=segmentFixture.patterns.filter(p=>p.route===r.id);
+  const p=siblings.find(p=>p.id==='c1bae15e841dcafbfdc6'),s=segmentFixture.stops;
+  const segments=api.verifiedSegments(p,r,s,siblings);
+  assert.equal(segments.length,2);
+  assert.equal(api.directionAtStop(p,r,s,p.stops[1],siblings),'Esplendor');
+  assert.equal(api.directionAtStop(p,r,s,p.stops[31],siblings),'Estação Vilarinho');
+  assert.equal(api.directionAtStop(p,r,s,p.stops[0],siblings),null);
+  const reverse={...siblings.find(p=>p.id==='44fbba5a43a2d9caf1c8'),stops:[...siblings.find(p=>p.id==='44fbba5a43a2d9caf1c8').stops].reverse()};
+  assert.equal(api.verifiedSegments(p,r,s,[reverse]).length,0);
+});
+test('não usa viagem de outra linha nem sequência aproximada',()=>{
+  const r={id:'R',code:'T',name:'Estação Pampulha / Bairro'},s={...stops,X:['Rua X'],Y:['Rua Y']};
+  const p={id:'loop',route:'R',headsign:'Estação Pampulha',stops:['P','X','Y','C','P']};
+  const leg={id:'leg',route:'R',headsign:'Bairro',stops:['P','X','Y']};
+  assert.equal(api.directionAtStop(p,r,s,'X',[leg]),'Bairro');
+  assert.equal(api.directionAtStop(p,r,s,'X',[{...leg,route:'OTHER'}]),null);
+  assert.equal(api.directionAtStop(p,r,s,'X',[{...leg,stops:['P','X','C']}]),null);
+  assert.equal(api.directionAtStop(p,r,s,'Y',[leg]),null);
+  const conflict={...leg,id:'other',headsign:'Outro'};
+  assert.equal(api.directionAtStop(p,r,s,'X',[leg,conflict]),'Bairro');
+});

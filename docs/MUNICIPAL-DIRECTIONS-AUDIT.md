@@ -11,3 +11,7 @@ Horários e chegadas ao vivo só recebem destino contextual quando os padrões c
 Resultado da execução do algoritmo sobre o catálogo integral: {"patterns":1144,"emptyLabels":0,"circular":516,"duplicateLabels":0,"contextualDirections":33990}. Casos linha 51: [{"id":"eb1a01446b02237a3e7b","label":"Via Centro / Hospitais · circular · Direta manhã","outbound":0,"return":0},{"id":"1ae14649cb9ebe3ee05c","label":"Via Centro / Hospitais · circular","outbound":14,"return":14},{"id":"b0d04f2875943a39de0e","label":"Via Centro / Hospitais · circular · Direta tarde","outbound":0,"return":0},{"id":"7a33815830de10c80f83","label":"Via Centro / Hospitais · circular · Madrugão","outbound":14,"return":15}].
 
 A denominação `Estação Ponto São José` não é tratada como terminal de integração que substitua automaticamente o bairro declarado: o rótulo mantém o bairro e indica o ponto final. A apresentação normaliza a caixa dos destinos quando há correspondência com o nome oficial da linha.
+
+## Correspondência integral de segmentos
+
+A auditoria do catálogo encontrou 40 padrões circulares em 22 linhas com 48 segmentos candidatos, idênticos à sequência completa de viagens não circulares da mesma linha. O algoritmo exige ainda destino sustentado por terminal ou nome de bairro consistente com o cadastro, ocorrência única do ponto e consenso entre segmentos aplicáveis. Não extrapola trechos não cobertos. Fixtures reais das linhas 607, 617, 342 e 619 são mantidas para regressão. Esses 40 padrões são candidatos, não garantia de cobertura integral.

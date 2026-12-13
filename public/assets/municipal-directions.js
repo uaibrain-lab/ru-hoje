@@ -53,10 +53,58 @@
     '1ae14649cb9ebe3ee05c':['14791785','14791783'],
     '7a33815830de10c80f83':['14791223','14790563']
   };
-  function directionAtStop(pattern,route,stops,stopId){
+  // A circuit can contain a complete independent, non-circular journey of the
+  // same route. Require exact stop IDs in the same order, anchored at one end
+  // of the circuit, and a unique occurrence. Never infer by distance or midpoint.
+  const segmentCache=new WeakMap();
+  function verifiedSegments(pattern,route,stops,siblings){
+    if(!pattern||!Array.isArray(siblings)||!siblings.length)return [];
+    const cached=segmentCache.get(pattern);
+    if(cached&&cached.route===route&&cached.stops===stops&&cached.siblings===siblings)return cached.segments;
+    const ids=pattern.stops||[],segments=[];
+    if(describe(pattern,route,stops).circular){
+      for(const candidate of siblings){
+        if(candidate===pattern||String(candidate.route)!==String(pattern.route)||String(candidate.route)!==String(route?.id))continue;
+        const seq=candidate.stops||[],d=describe(candidate,route,stops);
+        if(d.circular||!d.destination||seq.length<3||seq.length>=ids.length)continue;
+        const hits=[];
+        for(let i=0;i<=ids.length-seq.length;i++){
+          if(seq.every((id,j)=>String(id)===String(ids[i+j])))hits.push(i);
+        }
+        if(hits.length!==1)continue;
+        const start=hits[0],end=start+seq.length-1;
+        if(start!==0&&end!==ids.length-1)continue;
+        // A terminal stop is strong evidence. For a neighborhood endpoint,
+        // require a non-ambiguous headsign matching the published line name.
+        const terminal=station(stops?.[seq.at(-1)]?.[0]);
+        const origin=station(stops?.[seq[0]]?.[0]);
+        const base=strip(candidate.headsign);
+        const canonical=split(route?.name).map(part=>norm(part).replace(/\s+via\s+.*$/,''));
+        const destination=norm(d.destination);
+        const named=canonical.some(part=>part===destination||part.startsWith(destination+' ')||destination.startsWith(part+' '));
+        const explicit=!!base&&!base.includes('/')&&same(base,d.destination);
+        if(!terminal&&!(origin&&named&&explicit))continue;
+        segments.push({start,end,destination:d.destination,sourcePattern:String(candidate.id)});
+      }
+    }
+    segmentCache.set(pattern,{route,stops,siblings,segments});
+    return segments;
+  }
+  function segmentDirection(pattern,route,stops,stopId,siblings){
+    const ids=pattern.stops||[];
+    const positions=ids.map((id,i)=>String(id)===String(stopId)?i:-1).filter(i=>i>=0);
+    if(positions.length!==1)return null;
+    const i=positions[0];
+    const matches=verifiedSegments(pattern,route,stops,siblings).filter(s=>i>=s.start&&i<s.end);
+    if(!matches.length||!matches.every(s=>same(s.destination,matches[0].destination)))return null;
+    return matches[0].destination;
+  }
+  function directionAtStop(pattern,route,stops,stopId,siblings=[]){
     const d=describe(pattern,route,stops),ids=pattern?.stops||[];
     if(!ids.some(id=>String(id)===String(stopId)))return null;
     if(!d.circular)return d.destination||null;
+    const segment=segmentDirection(pattern,route,stops,stopId,siblings);
+    if(segment)return segment;
     if(String(route?.code)!=='51'||!same(d.destination,'Estação Pampulha'))return null;
     const rule=boundaries[String(pattern.id)];
     if(!rule)return null;
@@ -69,9 +117,9 @@
     if(i>=back&&i<ids.length-1)return 'Estação Pampulha';
     return null;
   }
-  function label(pattern,route,stops,stopId){
+  function label(pattern,route,stops,stopId,siblings=[]){
     const d=describe(pattern,route,stops);
-    const direction=stopId==null?null:directionAtStop(pattern,route,stops,stopId);
+    const direction=stopId==null?null:directionAtStop(pattern,route,stops,stopId,siblings);
     let title;
     if(direction)title=direction;
     else if(d.circular)title=d.via?'Via '+d.via+' · circular':'Circular'+(station(d.destination)?' · '+d.destination:'');
@@ -79,8 +127,8 @@
     if(d.qualifier&&!norm(title).includes(norm(d.qualifier)))title+=' · '+d.qualifier;
     return title;
   }
-  function labels(patterns,route,stops,stopId){
-    const base=patterns.map(p=>label(p,route,stops,stopId)),counts=new Map(),seen=new Map();
+  function labels(patterns,route,stops,stopId,siblings=patterns){
+    const base=patterns.map(p=>label(p,route,stops,stopId,siblings)),counts=new Map(),seen=new Map();
     for(const s of base)counts.set(norm(s),(counts.get(norm(s))||0)+1);
     return base.map((s,i)=>{const k=norm(s),n=(seen.get(k)||0)+1;seen.set(k,n);
       if(counts.get(k)===1)return s;
@@ -89,11 +137,11 @@
       return s+' · '+length+' paradas'+(sameLength>1?' · opção '+n:'');
     });
   }
-  function consensusAtStop(patterns,route,stops,stopId){
+  function consensusAtStop(patterns,route,stops,stopId,siblings=patterns){
     if(!patterns.length)return null;
-    const dirs=patterns.map(p=>directionAtStop(p,route,stops,stopId));
+    const dirs=patterns.map(p=>directionAtStop(p,route,stops,stopId,siblings));
     if(dirs.every(d=>d&&same(d,dirs[0])))return dirs[0];
     return null;
   }
-  root.HubMunicipalDirections=Object.freeze({label,labels,describe,directionAtStop,consensusAtStop});
+  root.HubMunicipalDirections=Object.freeze({label,labels,describe,directionAtStop,consensusAtStop,verifiedSegments});
 })(globalThis);
