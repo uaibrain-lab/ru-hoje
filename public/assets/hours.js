@@ -1,3 +1,5 @@
+import './academic-calendar.js';
+const calendar=globalThis.HubAcademicCalendar;
 /** Horários regulares publicados pela FUMP. Não indicam funcionamento extraordinário. */
 const wd = (cafe, almoco, jantar) => ({cafe, almoco, jantar});
 export const REGULAR_HOURS = Object.freeze({
@@ -37,12 +39,14 @@ export function brClock(date=new Date()) {
 export function hoursFor(ruId, iso) {
   const rule=REGULAR_HOURS[ruId]; if(!rule) return [];
   const weekday=new Date(`${iso}T12:00:00Z`).getUTCDay();
-  const data=weekday===0?null:weekday===6?rule.saturday:rule.weekdays;
+  const exception=calendar.ruException(ruId,iso);
+  const data=exception!==null?exception:weekday===0?null:weekday===6?rule.saturday:rule.weekdays;
   return data ? KEYS.filter(k=>data[k]).map(k=>({id:k,label:LABELS[k],start:data[k][0],end:data[k][1],startMinute:minute(data[k][0]),endMinute:minute(data[k][1])})) : [];
 }
 const addDay=(iso,days)=> {const d=new Date(`${iso}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 export function currentOpening(ruId, time=new Date()) {
   const clock=brClock(time);
+  if(calendar.ruVacation(clock.iso)&&['setorial-i','direito'].includes(ruId))return {state:'closed',message:'Fechado durante as férias · reabertura prevista em 1/3',details:''};
   const slots=hoursFor(ruId,clock.iso);
   const open=slots.find(s=>clock.minute>=s.startMinute && clock.minute<s.endMinute);
   if(open) return {state:'open',message:`Aberto agora · fecha às ${shortHour(open.end)}`,details:`${open.label} · ${shortHour(open.start)}–${shortHour(open.end)}`,minutesRemaining:open.endMinute-clock.minute};
@@ -57,9 +61,14 @@ export function currentOpening(ruId, time=new Date()) {
   }
   return {state:'closed',message:'Sem horário regular disponível',details:''};
 }
-export function weeklySummary(ruId) {
+export function weeklySummary(ruId,iso=null) {
   const rule=REGULAR_HOURS[ruId]; if(!rule) return [];
   const show=slots=>KEYS.flatMap(k=>slots[k]?[`${LABELS[k]} ${shortHour(slots[k][0])}–${shortHour(slots[k][1])}`]:[]);
+  if(iso&&calendar.ruVacation(iso)){
+    const today=calendar.ruException(ruId,iso);
+    const typical=calendar.ruException(ruId,'2027-01-04');
+    return [{day:'Hoje · férias',services:show(today||{})},{day:'Seg–sex · férias',services:show(typical||{})},{day:'Sábado e domingo',services:[]},{day:'Atenção',services:[ruId==='setorial-ii'?'Somente primeiro andar. Consulte exceções por data.':'Consulte exceções por data.']}];
+  }
   return [
     {day:'Seg–sex',services:show(rule.weekdays)},
     {day:'Sábado',services:show(rule.saturday)},

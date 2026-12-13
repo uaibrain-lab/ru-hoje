@@ -325,10 +325,16 @@ function renderHours() {
   $('hours-status').textContent=(approachingClose && closingTime ? `Fecha em ${status.minutesRemaining} min · até ${closingTime}` : status.message) + (status.details?.toLowerCase().includes('café da manhã') ? ' · Exclusivo pra FUMP I, II e III' : '');
   $('hours-dot').className='hours-dot '+(status.state==='open'?'is-open':'is-closed');
   const list=$('hours-list');list.replaceChildren();
-  for(const block of weeklySummary(ru.id)) {
+  for(const block of weeklySummary(ru.id,sPauloParts().iso)) {
     const row=el('div','hours-row');
     row.append(el('strong','',block.day),el('span','',block.services.map(service => service.startsWith('Café da manhã') ? `${service} (Exclusivo pra FUMP I, II e III)` : service).join(' · ')||'Não atende'));
     list.append(row);
+  }
+  if(globalThis.HubAcademicCalendar.ruVacation(sPauloParts().iso)){
+    const source=el('a','','Escala de férias · Fump');
+    source.href=globalThis.HubAcademicCalendar.sources.ru;
+    source.target='_blank';source.rel='noopener noreferrer';
+    list.append(source);
   }
 }
 function openDialog() {
