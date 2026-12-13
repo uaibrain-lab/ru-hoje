@@ -645,8 +645,19 @@ try {
         });
         for(const key of ['loc','legend','zoom','sheet','search','listFilter'])
           assert.ok(blocks[key],`Layout ônibus sem ${key}: ${JSON.stringify(blocks)}`);
-        assert.ok(blocks.loc.top>=blocks.zoom.bottom+8,
-          'Localização abaixo do zoom: '+JSON.stringify(blocks));
+        assert.ok(Math.abs(blocks.loc.top-blocks.zoom.bottom-10)<=1 &&
+          Math.abs(blocks.loc.left-blocks.zoom.left)<=1 &&
+          Math.abs(blocks.loc.right-blocks.zoom.right)<=1,
+          'Zoom e localização precisam compartilhar eixo, largura e intervalo: '+JSON.stringify(blocks));
+        const controlStyles=await bus.locator('#top').evaluate(top=>{
+          const loc=top.querySelector('#loc'),zoom=top.querySelector('.leaflet-control-zoom');
+          const a=getComputedStyle(loc),b=getComputedStyle(zoom);
+          return {radius:a.borderRadius===b.borderRadius,background:a.backgroundColor===b.backgroundColor,
+            border:a.borderColor===b.borderColor,shadow:a.boxShadow===b.boxShadow,
+            icons:zoom.querySelectorAll('a svg').length,
+            touch:[...zoom.querySelectorAll('a')].every(el=>el.getBoundingClientRect().height>=44)};
+        });
+        assert.deepEqual(controlStyles,{radius:true,background:true,border:true,shadow:true,icons:2,touch:true});
         assert.ok(blocks.legend.right+8<=blocks.zoom.left,
           'Legenda sobrepõe zoom: '+JSON.stringify(blocks));
         assert.ok(blocks.legend.bottom+8<=blocks.sheet.top,
@@ -863,8 +874,10 @@ try {
     });
     assert.ok(narrow.loc&&narrow.legend&&narrow.zoom,'Faltou controle em 320px');
     assert.ok(narrow.scrollWidth<=narrow.width+1,'Rolagem horizontal em 320px: '+JSON.stringify(narrow));
-    assert.ok(narrow.loc.top>=narrow.zoom.bottom+8,
-      'Localização abaixo do zoom: '+JSON.stringify(narrow));
+    assert.ok(Math.abs(narrow.loc.top-narrow.zoom.bottom-10)<=1 &&
+      Math.abs(narrow.loc.left-narrow.zoom.left)<=1 &&
+      Math.abs(narrow.loc.right-narrow.zoom.right)<=1,
+      'Controles desalinhados em 320px: '+JSON.stringify(narrow));
     assert.ok(narrow.legend.right+8<=narrow.zoom.left,
       'Legenda sobrepõe zoom em 320px: '+JSON.stringify(narrow));
     await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
