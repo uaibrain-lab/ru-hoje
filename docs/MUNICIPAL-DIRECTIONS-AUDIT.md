@@ -79,3 +79,23 @@ Sete padrões, quatro linhas, 430 associações ponto–percurso com regra conte
 - 5401, c690af33149841ec26b8: 102 associações. Dom Cabral: Avenida Otacilio Negrao De Lima 2210 → Avenida Trinta E Um De Marco 377; São Luiz: Rua Imbiaca 416 → Ala Das Palmeiras 320.
 - 5401, 67f5fb6b9615412b85dd: 122 associações. São Luiz: Rua Imbiaca 416 → Ala Das Palmeiras 320; Dom Cabral: Avenida Otacilio Negrao De Lima 2210 → Avenida Trinta E Um De Marco 377.
 
+## Quarta revisão — corredores Carlos Luz, Anel e Hospitais (GTFS 202612131932)
+
+Sete linhas, 13 padrões. As variantes 3302A e 3302B com passagem pelos Hospitais não são confundidas com as variantes regulares que retornam no Centro. A 3302A de retorno na Newton Paiva não chega ao Centro; a variante de partida da Rua Petrópolis passa pelos Hospitais e termina em Nova Pampulha, não devendo ser apresentada como unidirecional. Na 8151, a Estação São Gabriel é o marco de retorno a BH Shopping. A S70 distingue Shopping Del Rey de Conjunto Felicidade; a S84 distingue Floresta de São Gabriel. Pontos de inversão incertos e paradas repetidas permanecem sem sentido presumido.
+
+Comparação do algoritmo real nos 1.149 padrões e 326 linhas: 1067 associações antes sem sentido, 50 corrigidas, 5 suprimidas, 0 alterações fora dos padrões revisados; 0 rótulos vazios e 0 duplicados. 1213 verificações direcionadas executadas sobre o código nesta revisão. As regras são vinculadas à sequência exata do GTFS.
+
+- 3301A, 404ddb203bf20c6e7d41: 80 associações. Centro / Hospitais: Rua Julita Nogueira Soares 430 → Rua Goias 272; Santa Terezinha: Avenida Augusto De Lima 138 → Rua Joao Evangelista 301.
+- 3302A, ccd6c58dabc2a6261cdb: 83 associações. Centro / Hospitais: Rua Um 603 → Rua Goias 272; Nova Pampulha: Rua Bonfim 38 → Rua Um 620.
+- 3302A, a20a5af20ddf9cd81b78: 86 associações. Centro / Hospitais: Rua Petropolis 271 → Rua Goias 272; Nova Pampulha: Rua Bonfim 38 → Rua Um 620.
+- 3302A, 8efba41198760c7187e2: 72 associações. Centro: Rua Um 603 → Avenida Dom Pedro II 281; Nova Pampulha: Avenida Dom Pedro II 1520 → Rua Um 620.
+- 3302A, bf6a9fddbd08ccdcd74b: 61 associações. Newton Paiva (via Carlos Luz): Rua Um 603 → Avenida Presidente Carlos Luz 851; Nova Pampulha: Avenida Presidente Carlos Luz 1200 → Rua Um 620.
+- 3302A, 57621937daeb69112548: 84 associações. Centro / Hospitais: Rua Um 603 → Rua Goias 272; Nova Pampulha: Rua Bonfim 38 → Rua Um 620.
+- 3302B, 65019460024b0b827c5e: 111 associações. Centro / Hospitais: Rua Fatima 63 → Avenida Dos Andradas 914; Trevo: Rua Bonfim 38 → Rua Fatima 70.
+- 3302B, 041a93f6010a15e15a79: 102 associações. Centro: Rua Fatima 63 → Avenida Dom Pedro II 281; Trevo: Avenida Dom Pedro II 1520 → Rua Fatima 70.
+- 3302B, 550d6d6d1c7121630100: 115 associações. Centro / Hospitais: Rua Fatima 63 → Avenida Afonso Pena 1781; Trevo: Rua Bonfim 38 → Rua Fatima 70.
+- 3302D, 52d680b543c0af32527b: 109 associações. Centro: Rua Marciano Jose De Souza 260 → Avenida Dom Pedro II 281; Braúnas: Avenida Dom Pedro II 1520 → Rua Jose Aldair 80.
+- 8151, 84afafe3b0697daa44c3: 88 associações. Estação São Gabriel: Rod Br Trezentos E Cinquenta E Seis 7500 → Avenida Cristiano Machado 5550; BH Shopping: Estação São Gabriel → Rua Maria Luiza Santiago 200.
+- S70, d10ad55954c7032d984b: 97 associações. Shopping Del Rey: Rua Joaquim Alves Pereira 201 → Rua Renato Nascimento 570; Conjunto Felicidade: Avenida Americo Vespucio 2885 → Rua Jeronimo Firmino Martins 131.
+- S84, cd8f911b0e6858aa9e70: 99 associações. Floresta: Rua Mombaca 201 → Rua Plombagina 181; São Gabriel: Rua Ponte Nova 709 → Rua Potengi 68.
+
