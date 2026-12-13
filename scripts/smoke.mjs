@@ -861,6 +861,14 @@ try {
     assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),0);
     await sheet.locator('[data-toggle-line-family="diasUteis:2"]').click();
     assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),2);
+    await sheet.locator('#line-q').fill('Linha 02');
+    assert.equal(await families.count(),1);
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),2);
+    await sheet.locator('[data-toggle-line-family="diasUteis:2"]').click();
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),0);
+    await sheet.locator('#line-q').fill('');
+    assert.equal(await families.count(),4);
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),2);
     const stars=sheet.locator('#bus-lines-list [data-fav-list-line^="int:"]');
     await stars.nth(1).waitFor({state:'visible'});
     const favorite=await stars.nth(1).getAttribute('data-fav-list-line');

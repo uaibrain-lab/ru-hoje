@@ -653,7 +653,7 @@ const FILTER_LABELS={all:'Todos',internal:'Internos',external:'Municipais'};
 let internalPins=null,municipalPins=null,busPins=null,gpsLast=0,gpsBusy=false,gpsCount=0;
 let lineScope='',lineLayerVisible=true,gpsScope='',gpsScopeVersion=0,pointGpsFramed=false,userCoords=null,locationRequest=null,autoLocationStarted=false;
 
-const expandedInternalFamilies=new Set();
+const expandedInternalFamilies=new Set(),collapsedSearchFamilies=new Set();
 const MUNICIPAL_NEAR_METERS=500;
 let lineFilter='all',lineQuery='',externalRoutes=[],externalState='idle',
   externalLastCheck=0,externalInflight=null;
@@ -1304,7 +1304,7 @@ function combinedLineRows(){
     }
     output+='<section class="internal-transport-group" aria-label="Linhas internas"><h3 class="bus-line-group">Internos</h3>'+catBar()+banner();
     output+=[...groups.entries()].sort((a,b)=>a[0]-b[0]).map(([number,variants])=>{
-      const key=cat+':'+number,expanded=!!search||expandedInternalFamilies.has(key);
+      const key=cat+':'+number,expanded=search?!collapsedSearchFamilies.has(key):expandedInternalFamilies.has(key);
       const base=variants.find(l=>!variant(l))||variants[0];
       const nextFor=l=>{const hs=l.horarios.map(hm).sort((a,b)=>a-b);return live?hs.find(x=>x>=n):hs[0]};
       const departures=variants.map(nextFor).filter(x=>x!==undefined);
@@ -1866,7 +1866,7 @@ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     drawMunicipalTrace();
   }
   else if(d.lineFilterMode!==undefined){changeLineFilter(d.lineFilterMode);}
-  else if(d.toggleLineFamily){const key=d.toggleLineFamily,scroll=el.scrollTop;if(expandedInternalFamilies.has(key))expandedInternalFamilies.delete(key);else expandedInternalFamilies.add(key);repaintLineList();el.scrollTop=scroll;el.querySelector('[data-toggle-line-family="'+key+'"]')?.focus({preventScroll:true})}
+  else if(d.toggleLineFamily){const key=d.toggleLineFamily,scroll=el.scrollTop;const state=lineQuery.trim()?collapsedSearchFamilies:expandedInternalFamilies;if(state.has(key))state.delete(key);else state.add(key);repaintLineList();el.scrollTop=scroll;el.querySelector('[data-toggle-line-family="'+key+'"]')?.focus({preventScroll:true})}
   else if(d.externalRetry!==undefined){void loadExternalLines(true).then(()=>loadMapMunicipal())}
   else if(d.tab){pickQuickTab(d.tab)}
   else if(d.toggleInternalStops!==undefined){const scroll=el.scrollTop;showAllInternalStops=!showAllInternalStops;document.getElementById('list').innerHTML=stopsList();el.scrollTop=scroll;el.querySelector('[data-toggle-internal-stops]')?.focus({preventScroll:true})}
@@ -1893,7 +1893,7 @@ el.addEventListener('focusout',()=>{if(nearbyRefreshPending)setTimeout(refreshNe
 el.addEventListener('change',e=>{if(e.target.id==='internal-day'&&CATS.some(c=>c[0]===e.target.value)){const scroll=el.scrollTop;cat=e.target.value;manualCategory=true;render();el.scrollTop=scroll;el.querySelector('#internal-day')?.focus({preventScroll:true});}});
 el.addEventListener('input',e=>{
   if(e.target.id==='q'){q=e.target.value;showAllInternalStops=false;document.getElementById('list').innerHTML=stopsList()}
-  else if(e.target.id==='line-q'){lineQuery=e.target.value;repaintLineList()}
+  else if(e.target.id==='line-q'){lineQuery=e.target.value;collapsedSearchFamilies.clear();repaintLineList()}
 });
 window.addEventListener('message',e=>{
   if(e.origin!==window.location.origin||e.source!==window.parent)return;
