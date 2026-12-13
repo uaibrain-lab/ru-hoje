@@ -785,7 +785,9 @@ function internalLineAtStop(){
 }
 function lineView(){if(view.focus&&S[view.focus])return internalLineAtStop();
   const l=byId(view.id),o=offs(l),n=now(),live=isLive();
-  const hs=l.horarios.slice().sort((a,b)=>hm(a)-hm(b)),ni=live?hs.findIndex(h=>hm(h)>=n):-1,base=hm(hs[ni>=0?ni:0]);
+  const hs=l.horarios.slice().sort((a,b)=>hm(a)-hm(b));
+  if(!hs.length)return `${back}<div class="band" style="--c:${l.corHex}"><span class="num">${l.linha}</span><div><h2>${title(l)}</h2><small>${esc(variant(l))}</small></div></div>${banner()}<p class="note">Linha sem saídas nesta escala.</p>`;
+  const ni=live?hs.findIndex(h=>hm(h)>=n):-1,base=hm(hs[ni>=0?ni:0]);
   const nx=live?(ni>=0?(hm(hs[ni])-n<60?`Próxima saída em ${hm(hs[ni])-n} min (${hs[ni]})`:`Próxima saída às ${hs[ni]}`):'Sem mais saídas hoje'):'';
   const grid=hs.map((h,i)=>`<span class="t${live&&hm(h)<n?' past':''}${i===ni?' next':''}">${h}</span>`).join('');
   const cap=live&&ni>=0?'Horários nas paradas · próxima viagem':'Horários nas paradas · primeira viagem';

@@ -43,3 +43,8 @@ test('horários externos só apontam para IDs reais do catálogo dos internos',(
   assert.ok(ids.size>0);
   for(const id of Object.keys(remote.transportDepartures))assert.ok(ids.has(id),'idRota desconhecido: '+id);
 });
+
+test('lista vazia de partidas é válida e representa suspensão de uma linha',()=>{
+  const x=structuredClone(c.snapshot());x.transportDepartures.DU10=[];assert.equal(c.valid(x),true);
+  const html=readFileSync(new URL('../public/interno/index.html',import.meta.url),'utf8');assert.match(html,/if\(!hs\.length\)return/);
+});

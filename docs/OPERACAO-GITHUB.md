@@ -9,3 +9,5 @@ Edite [public/data/operacao.json](../public/data/operacao.json) em main via PR. 
 - sources: links oficiais UFMG/Fump. Não armazenar dados pessoais, segredos ou HTML.
 
 A aplicação valida o snapshot inteiro antes de substituir a última versão válida e mantém cache local compartilhado com o iframe. Se rede ou JSON falhar, mantém a última versão válida ou o fallback instalado. Para reverter, reverta o commit do JSON; não é necessário incrementar versões. Não editar academic-calendar.js para atualizações rotineiras. Os testes validam o schema do JSON publicado separadamente do fallback instalado, permitindo atualizações somente de dados. O cache HTTP do GitHub pode adicionar atraso; Cloudflare pode ser integrado posteriormente, sem alterar o formato. Rotas e pontos continuam embarcados nesta etapa.
+
+Para suspender uma linha em sua categoria, configure seu `idRota` em `transportDepartures` com `[]`. Para restaurar os horários embarcados, remova a chave. Para suspender todo o serviço em uma data, use `transportOverrides` com `operates: false`. Não confundir consulta manual de outra escala com previsão de partida para hoje.

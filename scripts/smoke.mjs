@@ -347,6 +347,17 @@ try {
     await holiday.reload({waitUntil:'domcontentloaded'});
     await holiday.waitForFunction(()=>window.HubAcademicCalendar?.departures('DU10',[]).join(',')==='06:15,08:15');
     assert.equal(await holiday.evaluate(()=>window.HubAcademicCalendar.transportDay().category),'diasUteis');
+    // Suspensão individual por lista vazia, sem acesso a horários inexistentes.
+    await holiday.evaluate(async()=>{
+      const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());
+      x.transportDepartures.DU10=[];
+      await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});
+    });
+    await holiday.locator('#tab-interno').click();
+    await bus.locator('#quick-linhas').click();
+    await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
+    await bus.locator('#bus-lines-list [data-line="DU10"]').click();
+    await bus.getByText('Linha sem saídas nesta escala.').waitFor();
   }finally{await holiday.close();}
 
   // Um PWA instalado NÃO pode continuar executando app.js ou config.js
