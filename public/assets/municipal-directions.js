@@ -57,6 +57,25 @@
   // same route. Require exact stop IDs in the same order, anchored at one end
   // of the circuit, and a unique occurrence. Never infer by distance or midpoint.
   const segmentCache=new WeakMap();
+  // Accept a shared final approach to a named integration terminal only if
+  // the stop order is identical, the terminal is actually reached, and no
+  // other visit to that terminal can make the occurrence ambiguous.
+  function terminalApproach(ids,seq,stops,candidate,d){
+    const endId=String(seq.at(-1)),terminal=station(stops?.[endId]?.[0]);
+    if(!terminal||/^Estação Ponto /i.test(terminal)||!same(d.destination,terminal)||!same(strip(candidate.headsign),terminal))return null;
+    const visits=ids.map((id,i)=>String(id)===endId?i:-1).filter(i=>i>=0);
+    const closes=visits.length===2&&visits[0]===0&&visits[1]===ids.length-1;
+    if(visits.length!==1&&!closes)return null;
+    const end=visits.at(-1);let length=0;
+    while(end-length>=0&&seq.length-1-length>=0&&String(ids[end-length])===String(seq[seq.length-1-length]))length++;
+    if(length<5||length===seq.length)return null;
+    const start=end-length+1;
+    // The matching suffix must be unique within the circuit and the source.
+    const suffix=seq.slice(-length).map(String);
+    const occurrences=xs=>xs.reduce((n,_,i)=>n+(i+suffix.length<=xs.length&&suffix.every((id,j)=>id===String(xs[i+j]))?1:0),0);
+    if(occurrences(ids)!==1||occurrences(seq)!==1)return null;
+    return {start,end,destination:terminal,sourcePattern:String(candidate.id),evidence:'terminal-approach'};
+  }
   function verifiedSegments(pattern,route,stops,siblings){
     if(!pattern||!Array.isArray(siblings)||!siblings.length)return [];
     const cached=segmentCache.get(pattern);
@@ -66,7 +85,10 @@
       for(const candidate of siblings){
         if(candidate===pattern||String(candidate.route)!==String(pattern.route)||String(candidate.route)!==String(route?.id))continue;
         const seq=candidate.stops||[],d=describe(candidate,route,stops);
-        if(d.circular||!d.destination||seq.length<3||seq.length>=ids.length)continue;
+        if(d.circular||!d.destination||seq.length<3)continue;
+        const approach=terminalApproach(ids,seq,stops,candidate,d);
+        if(approach)segments.push(approach);
+        if(seq.length>=ids.length)continue;
         const hits=[];
         for(let i=0;i<=ids.length-seq.length;i++){
           if(seq.every((id,j)=>String(id)===String(ids[i+j])))hits.push(i);
@@ -84,7 +106,7 @@
         const named=canonical.some(part=>part===destination||part.startsWith(destination+' ')||destination.startsWith(part+' '));
         const explicit=!!base&&!base.includes('/')&&same(base,d.destination);
         if(!terminal&&!(origin&&named&&explicit))continue;
-        segments.push({start,end,destination:d.destination,sourcePattern:String(candidate.id)});
+        segments.push({start,end,destination:d.destination,sourcePattern:String(candidate.id),evidence:'complete-journey'});
       }
     }
     segmentCache.set(pattern,{route,stops,siblings,segments});

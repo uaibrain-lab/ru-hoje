@@ -81,3 +81,23 @@ test('não usa viagem de outra linha nem sequência aproximada',()=>{
   const conflict={...leg,id:'other',headsign:'Outro'};
   assert.equal(api.directionAtStop(p,r,s,'X',[leg,conflict]),'Bairro');
 });
+
+const approachFixture=JSON.parse(readFileSync(new URL('./fixtures/municipal-terminal-approaches.json',import.meta.url),'utf8'));
+test('3050 real: somente a aproximação final coincidente recebe destino Diamante',()=>{
+  const r=approachFixture.routes.find(r=>r.code==='3050'),siblings=approachFixture.patterns.filter(p=>p.route===r.id),s=approachFixture.stops;
+  const p=siblings.find(p=>p.id==='8ac6122bb237595a8b44');
+  const seg=api.verifiedSegments(p,r,s,siblings).find(x=>x.evidence==='terminal-approach');
+  assert.ok(seg);assert.equal(seg.start,49);assert.equal(seg.end,75);
+  assert.equal(api.directionAtStop(p,r,s,p.stops[50],siblings),'Estação Diamante');
+  assert.equal(api.directionAtStop(p,r,s,p.stops[0],siblings),null);
+});
+test('aproximação parcial não aceita parada repetida, ordem invertida ou quatro pontos',()=>{
+  const r={id:'R',name:'Estação Pampulha / Bairro'},s={...stops,A:['Rua A'],X:['Rua X'],Y:['Rua Y'],Z:['Rua Z'],W:['Rua W'],V:['Rua V']};
+  const p={route:'R',headsign:'Estação Pampulha',stops:['P','A','X','Y','Z','W','P']};
+  const leg={route:'R',headsign:'Estação Pampulha',stops:['B','V','X','Y','Z','W','P']};
+  assert.equal(api.directionAtStop(p,r,s,'Y',[leg]),'Estação Pampulha');
+  assert.equal(api.directionAtStop(p,r,s,'A',[leg]),null);
+  assert.equal(api.directionAtStop(p,r,s,'Y',[{...leg,stops:['B','V','Y','X','Z','W','P']}]),null);
+  assert.equal(api.directionAtStop({...p,stops:['P','A','Y','X','Y','Z','W','P']},r,s,'Y',[leg]),null);
+  assert.equal(api.directionAtStop(p,r,s,'Y',[{...leg,headsign:'Outro bairro'}]),null);
+});

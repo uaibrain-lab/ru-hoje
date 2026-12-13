@@ -849,12 +849,16 @@ function municipalStopView(id,code=null){
     '<div id="municipal-stop-routes" class="municipal-arrivals">'+
     '<p class="note">Carregando linhas municipais…</p></div>');
 }
+let municipalPatternIndexSource=null,municipalPatternIndex=new Map();
 function municipalLinePatterns(code){
   const route=externalRoutes.find(r=>r.code.toUpperCase()===String(code).toUpperCase());
   if(!route||!externalPatterns)return [];
-  return externalPatterns.filter(p=>String(p.route)===String(route.id)&&
-    Array.isArray(p.stops)&&p.stops.length)
-    .sort((a,b)=>(Number(b.tripCount)||0)-(Number(a.tripCount)||0));
+  if(municipalPatternIndexSource!==externalPatterns){
+    municipalPatternIndexSource=externalPatterns;municipalPatternIndex=new Map();
+    for(const p of externalPatterns){if(!Array.isArray(p.stops)||!p.stops.length)continue;const key=String(p.route);if(!municipalPatternIndex.has(key))municipalPatternIndex.set(key,[]);municipalPatternIndex.get(key).push(p);}
+    for(const list of municipalPatternIndex.values())list.sort((a,b)=>(Number(b.tripCount)||0)-(Number(a.tripCount)||0));
+  }
+  return municipalPatternIndex.get(String(route.id))||[];
 }
 function contextualMunicipalPatterns(code=view.code){
   const variants=municipalLinePatterns(code);
