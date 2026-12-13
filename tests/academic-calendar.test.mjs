@@ -64,3 +64,37 @@ test('avisos, links e regras de sentido são dados validados e opcionais',()=>{
 });
 
 test('URLs institucionais não colidem com a constante do endpoint operacional',()=>{const x=structuredClone(c.snapshot());x.institutionalLinks=[{id:'catm',kind:'footer',label:'CATM',url:'https://www.instagram.com/catmufmg/'}];assert.equal(c.valid(x),true);x.institutionalLinks[0].url='https://user:pass@example.com/';assert.equal(c.valid(x),false)});
+
+test('dados reais do GitHub governam horários e atualização remota sem deploy',async()=>{
+  const baseline=structuredClone(c.snapshot());
+  const fetchJson=payload=>async()=>new Response(JSON.stringify(payload));
+  try{
+    await c.refresh({force:true,fetchFn:fetchJson(remote)});
+    for(const period of remote.ruPeriods){
+      for(const [id,unit] of Object.entries(period.units)){
+        const day=new Date(period.start+'T12:00:00Z');
+        while(day.toISOString().slice(0,10)<=period.end){
+          const iso=day.toISOString().slice(0,10);
+          const override=remote.ruOverrides.find(o=>o.date===iso)?.units[id];
+          const expected=override??(day.getUTCDay()===0?{}:day.getUTCDay()===6?unit.saturday:unit.weekdays);
+          assert.deepEqual(hoursFor(id,iso).map(s=>[s.id,s.start,s.end]),['cafe','almoco','jantar'].filter(k=>expected[k]).map(k=>[k,...expected[k]]));
+          day.setUTCDate(day.getUTCDate()+1);
+        }
+      }
+    }
+    const edited=structuredClone(remote),iso='2099-01-05';
+    edited.ruOverrides.push({date:iso,units:{saude:{cafe:null,almoco:['11:15','13:15'],jantar:null}}});
+    assert.equal(await c.refresh({force:true,fetchFn:fetchJson(edited)}),true);
+    assert.deepEqual(hoursFor('saude',iso).map(s=>[s.id,s.start,s.end]),[['almoco','11:15','13:15']]);
+    assert.match(currentOpening('saude',time(iso,'11:00')).message,/abre às 11h15/);
+    assert.ok(weeklySummary('saude',iso)[0].services.includes('Almoço 11h15–13h15'));
+    assert.equal(await c.refresh({force:true,fetchFn:async()=>{throw Error('offline')}}),false);
+    assert.equal(hoursFor('saude',iso)[0].start,'11:15');
+  }finally{await c.refresh({force:true,fetchFn:fetchJson(baseline)});}
+});
+test('restrição Fump aparece apenas no card de café, nunca no horário do RU',()=>{
+  const app=readFileSync(new URL('../public/assets/app.js',import.meta.url),'utf8');
+  const occurrences=app.split('\n').filter(line=>line.includes('Exclusivo pra FUMP I, II e III'));
+  assert.equal(occurrences.length,1);
+  assert.match(occurrences[0],/if\(mealId === 'cafe'\)/);
+});
