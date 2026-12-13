@@ -595,7 +595,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v297-20261213-calendario-academico';
+  const releaseKey='ruhoje:sw-refresh:hub-v298-20261213-sentidos-municipais';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;
