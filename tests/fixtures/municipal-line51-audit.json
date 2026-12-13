@@ -1,0 +1,530 @@
+{
+  "source": {
+    "repo": "uaibrain-lab/onibusexternobh",
+    "commit": "312860e96f83765949c5cb017422934a9e113135",
+    "gtfsVersion": "202611161919"
+  },
+  "route": {
+    "id": "562134",
+    "code": "51",
+    "name": "Estação Pampulha / Centro / Hospitais",
+    "agency": "37926",
+    "color": "BED000",
+    "textColor": "000000",
+    "patterns": [
+      "eb1a01446b02237a3e7b",
+      "1ae14649cb9ebe3ee05c",
+      "b0d04f2875943a39de0e",
+      "7a33815830de10c80f83"
+    ],
+    "shapes": [
+      "406",
+      "633",
+      "656",
+      "717"
+    ]
+  },
+  "patterns": [
+    {
+      "id": "eb1a01446b02237a3e7b",
+      "route": "562134",
+      "shape": "406",
+      "direction": "0",
+      "headsign": "Estação Pampulha (Direta Manha)",
+      "stops": [
+        "15252267",
+        "14790182",
+        "14784539",
+        "14787564",
+        "14787392",
+        "14784365",
+        "15252267"
+      ],
+      "tripCount": 56
+    },
+    {
+      "id": "1ae14649cb9ebe3ee05c",
+      "route": "562134",
+      "shape": "633",
+      "direction": "0",
+      "headsign": "Estação Pampulha",
+      "stops": [
+        "15252267",
+        "14787633",
+        "14784602",
+        "14791950",
+        "14785247",
+        "14792178",
+        "14785449",
+        "14787381",
+        "14789161",
+        "14784208",
+        "14790093",
+        "14792388",
+        "14786043",
+        "14788964",
+        "14791785",
+        "14792447",
+        "14787448",
+        "14793331",
+        "14786267",
+        "14790499",
+        "14793042",
+        "14792114",
+        "14787564",
+        "14787392",
+        "14784365",
+        "14787449",
+        "14792447",
+        "14791783",
+        "14788960",
+        "14786042",
+        "14792387",
+        "14790090",
+        "14784205",
+        "14789162",
+        "14787384",
+        "14785451",
+        "14792173",
+        "14785245",
+        "14791948",
+        "14784597",
+        "14787629",
+        "15252267"
+      ],
+      "tripCount": 759
+    },
+    {
+      "id": "b0d04f2875943a39de0e",
+      "route": "562134",
+      "shape": "656",
+      "direction": "0",
+      "headsign": "Estação Pampulha (Direta Tarde)",
+      "stops": [
+        "15252267",
+        "14793331",
+        "14786267",
+        "14790499",
+        "14793042",
+        "14792114",
+        "14787508",
+        "15252267"
+      ],
+      "tripCount": 71
+    },
+    {
+      "id": "7a33815830de10c80f83",
+      "route": "562134",
+      "shape": "717",
+      "direction": "0",
+      "headsign": "ESTACAO PAMPULHA / CENTRO / HOSPITAIS - MADRUGAO",
+      "stops": [
+        "15252267",
+        "14788322",
+        "14792706",
+        "14791501",
+        "14790801",
+        "14786066",
+        "14786818",
+        "14789834",
+        "14784783",
+        "14788533",
+        "14791734",
+        "14785613",
+        "14789921",
+        "14791822",
+        "14791223",
+        "14787448",
+        "14793331",
+        "14786267",
+        "14790499",
+        "14793042",
+        "14792114",
+        "14787564",
+        "14787392",
+        "14784365",
+        "14787449",
+        "14792447",
+        "14790563",
+        "14790037",
+        "14786168",
+        "14793058",
+        "14786874",
+        "14784914",
+        "14788109",
+        "14786790",
+        "14786047",
+        "14790315",
+        "14789608",
+        "14792730",
+        "14787118",
+        "14785162",
+        "14788303",
+        "15252267"
+      ],
+      "tripCount": 50
+    }
+  ],
+  "stops": {
+    "14784205": [
+      "Avenida Presidente Antonio Carlos 2654",
+      -19.88921698,
+      -43.94996075
+    ],
+    "14784208": [
+      "Avenida Presidente Antonio Carlos 2653",
+      -19.88933393,
+      -43.94994423
+    ],
+    "14784365": [
+      "Rua Padre Belchior 301",
+      -19.92311604,
+      -43.94154226
+    ],
+    "14784539": [
+      "Avenida Bernardo Monteiro 640",
+      -19.92387788,
+      -43.9275609
+    ],
+    "14784597": [
+      "Avenida Presidente Antonio Carlos 7456",
+      -19.85759054,
+      -43.96005183
+    ],
+    "14784602": [
+      "Avenida Presidente Antonio Carlos 7455",
+      -19.85770719,
+      -43.96005398
+    ],
+    "14784783": [
+      "Avenida Presidente Antonio Carlos 2715",
+      -19.88882271,
+      -43.95045842
+    ],
+    "14784914": [
+      "Avenida Presidente Antonio Carlos 2782",
+      -19.88799493,
+      -43.95049978
+    ],
+    "14785162": [
+      "Avenida Presidente Antonio Carlos 7580",
+      -19.85654506,
+      -43.96023186
+    ],
+    "14785245": [
+      "Avenida Presidente Antonio Carlos 6294",
+      -19.86774493,
+      -43.95623163
+    ],
+    "14785247": [
+      "Avenida Presidente Antonio Carlos 6293",
+      -19.86787287,
+      -43.95621913
+    ],
+    "14785449": [
+      "Avenida Presidente Antonio Carlos 3723",
+      -19.87758869,
+      -43.95256621
+    ],
+    "14785451": [
+      "Avenida Presidente Antonio Carlos 3724",
+      -19.87743454,
+      -43.95258598
+    ],
+    "14785613": [
+      "Avenida Presidente Antonio Carlos 1143",
+      -19.90117529,
+      -43.94592627
+    ],
+    "14786042": [
+      "Avenida Presidente Antonio Carlos 1204",
+      -19.90080829,
+      -43.94583737
+    ],
+    "14786043": [
+      "Avenida Presidente Antonio Carlos 1203",
+      -19.9009545,
+      -43.94580242
+    ],
+    "14786047": [
+      "Avenida Presidente Antonio Carlos 3860",
+      -19.8749369,
+      -43.9533145
+    ],
+    "14786066": [
+      "Avenida Presidente Antonio Carlos 3835",
+      -19.87573775,
+      -43.95348536
+    ],
+    "14786168": [
+      "Avenida Presidente Antonio Carlos 1280",
+      -19.90055333,
+      -43.94575127
+    ],
+    "14786267": [
+      "Avenida Augusto De Lima 233",
+      -19.92461862,
+      -43.93793926
+    ],
+    "14786790": [
+      "Avenida Presidente Antonio Carlos 3590",
+      -19.88046201,
+      -43.95128399
+    ],
+    "14786818": [
+      "Avenida Presidente Antonio Carlos 3557",
+      -19.8810603,
+      -43.95155112
+    ],
+    "14786874": [
+      "Avenida Presidente Antonio Carlos 2176",
+      -19.89365863,
+      -43.94977662
+    ],
+    "14787118": [
+      "Avenida Presidente Antonio Carlos 7026",
+      -19.86177283,
+      -43.95826358
+    ],
+    "14787381": [
+      "Avenida Presidente Antonio Carlos 3643",
+      -19.88070849,
+      -43.95148378
+    ],
+    "14787384": [
+      "Avenida Presidente Antonio Carlos 3644",
+      -19.88059542,
+      -43.9514814
+    ],
+    "14787392": [
+      "Avenida Augusto De Lima 42",
+      -19.9246477,
+      -43.93691579
+    ],
+    "14787448": [
+      "Avenida Parana 162",
+      -19.9176435,
+      -43.94189701
+    ],
+    "14787449": [
+      "Avenida Parana 161",
+      -19.91737927,
+      -43.94178661
+    ],
+    "14787508": [
+      "Avenida Dos Andradas 1199",
+      -19.92170742,
+      -43.93085592
+    ],
+    "14787564": [
+      "Avenida Professor Alfredo Balena 192",
+      -19.92557947,
+      -43.9299712
+    ],
+    "14787629": [
+      "Avenida Presidente Antonio Carlos 8404",
+      -19.85000488,
+      -43.96478183
+    ],
+    "14787633": [
+      "Avenida Presidente Antonio Carlos 8403",
+      -19.85010233,
+      -43.96472158
+    ],
+    "14788109": [
+      "Avenida Presidente Antonio Carlos 3230",
+      -19.88351389,
+      -43.95042366
+    ],
+    "14788303": [
+      "Avenida Presidente Antonio Carlos 8100",
+      -19.85072959,
+      -43.9636142
+    ],
+    "14788322": [
+      "Avenida Presidente Antonio Carlos 8271",
+      -19.85004315,
+      -43.96507782
+    ],
+    "14788533": [
+      "Avenida Presidente Antonio Carlos 2127",
+      -19.89389547,
+      -43.95016145
+    ],
+    "14788960": [
+      "Avenida Presidente Antonio Carlos 884",
+      -19.90354054,
+      -43.94464147
+    ],
+    "14788964": [
+      "Avenida Presidente Antonio Carlos 883",
+      -19.90365042,
+      -43.94467246
+    ],
+    "14789161": [
+      "Avenida Presidente Antonio Carlos 3103",
+      -19.88325345,
+      -43.95064938
+    ],
+    "14789162": [
+      "Avenida Presidente Antonio Carlos 3104",
+      -19.88314348,
+      -43.95061928
+    ],
+    "14789608": [
+      "Avenida Presidente Antonio Carlos 4500",
+      -19.86940233,
+      -43.95539945
+    ],
+    "14789834": [
+      "Avenida Presidente Antonio Carlos 3191",
+      -19.88411259,
+      -43.95099109
+    ],
+    "14789921": [
+      "Avenida Presidente Antonio Carlos 955",
+      -19.90386592,
+      -43.94482928
+    ],
+    "14790037": [
+      "Avenida Presidente Antonio Carlos 970",
+      -19.90357876,
+      -43.94443255
+    ],
+    "14790090": [
+      "Avenida Presidente Antonio Carlos 1984",
+      -19.89487285,
+      -43.94955818
+    ],
+    "14790093": [
+      "Avenida Presidente Antonio Carlos 1983",
+      -19.89498141,
+      -43.94957043
+    ],
+    "14790182": [
+      "Avenida Dos Andradas 914",
+      -19.92224636,
+      -43.93233259
+    ],
+    "14790315": [
+      "Avenida Presidente Antonio Carlos 4100",
+      -19.87184892,
+      -43.95447571
+    ],
+    "14790499": [
+      "Rua Goias 272",
+      -19.92592554,
+      -43.93556204
+    ],
+    "14790563": [
+      "Avenida Presidente Antonio Carlos 618",
+      -19.90603573,
+      -43.94333697
+    ],
+    "14790801": [
+      "Avenida Presidente Antonio Carlos 4303",
+      -19.86993805,
+      -43.95566059
+    ],
+    "14791223": [
+      "Avenida Presidente Antonio Carlos 417",
+      -19.90808824,
+      -43.94340922
+    ],
+    "14791501": [
+      "Avenida Presidente Antonio Carlos 6519",
+      -19.8636591,
+      -43.95806152
+    ],
+    "14791734": [
+      "Avenida Presidente Antonio Carlos 1859",
+      -19.89627095,
+      -43.94933642
+    ],
+    "14791783": [
+      "Avenida Presidente Antonio Carlos 582",
+      -19.90683248,
+      -43.94343135
+    ],
+    "14791785": [
+      "Avenida Presidente Antonio Carlos 581",
+      -19.90701316,
+      -43.94342718
+    ],
+    "14791822": [
+      "Avenida Presidente Antonio Carlos 561",
+      -19.90635817,
+      -43.94378601
+    ],
+    "14791948": [
+      "Avenida Presidente Antonio Carlos 6704",
+      -19.86329486,
+      -43.95790361
+    ],
+    "14791950": [
+      "Avenida Presidente Antonio Carlos 6703",
+      -19.86347875,
+      -43.95787099
+    ],
+    "14792114": [
+      "Rua Ceara 323",
+      -19.92375949,
+      -43.9260305
+    ],
+    "14792173": [
+      "Avenida Presidente Antonio Carlos 4062",
+      -19.87348222,
+      -43.9540679
+    ],
+    "14792178": [
+      "Avenida Presidente Antonio Carlos 4061",
+      -19.8735789,
+      -43.95407228
+    ],
+    "14792387": [
+      "Avenida Presidente Antonio Carlos 1564",
+      -19.89786913,
+      -43.94787465
+    ],
+    "14792388": [
+      "Avenida Presidente Antonio Carlos 1563",
+      -19.8979784,
+      -43.94782853
+    ],
+    "14792447": [
+      "Estação Rio de Janeiro - Plataforma 1B",
+      -19.9157808,
+      -43.93817059
+    ],
+    "14792706": [
+      "Avenida Presidente Antonio Carlos 7645",
+      -19.85591783,
+      -43.96093318
+    ],
+    "14792730": [
+      "Avenida Presidente Antonio Carlos 6386",
+      -19.8663344,
+      -43.95654937
+    ],
+    "14793042": [
+      "Rua Paraiba 75",
+      -19.92687402,
+      -43.93101856
+    ],
+    "14793058": [
+      "Avenida Presidente Antonio Carlos 1694",
+      -19.89667667,
+      -43.94858794
+    ],
+    "14793331": [
+      "Avenida Augusto De Lima 635",
+      -19.92368347,
+      -43.94181373
+    ],
+    "15252267": [
+      "Estação Pampulha - Plataforma G1",
+      -19.84229939,
+      -43.96757599
+    ]
+  }
+}

@@ -328,13 +328,14 @@ try {
     await holiday.locator('#tab-interno').click();
     const bus=holiday.frameLocator('#interno-frame');
     await bus.locator('#sheet').waitFor();
-    const vacationChip=bus.locator('.internal-day-filter [data-cat="feriasRecessos"]').first();
-    await vacationChip.waitFor();
-    assert.equal(await vacationChip.getAttribute('aria-pressed'),'true');
-    await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
-    assert.equal(await vacationChip.getAttribute('aria-pressed'),'false');
-    await vacationChip.click();
-    assert.equal(await vacationChip.getAttribute('aria-pressed'),'true');
+    const daySelect=bus.locator('#internal-day');
+    await daySelect.waitFor();
+    assert.equal(await daySelect.inputValue(),'feriasRecessos');
+    assert.equal(await daySelect.locator('option').count(),3);
+    await daySelect.selectOption('diasUteis');
+    assert.equal(await daySelect.inputValue(),'diasUteis');
+    await daySelect.selectOption('feriasRecessos');
+    assert.equal(await daySelect.inputValue(),'feriasRecessos');
     // Alterar somente JSON no servidor: o iframe recebe storage event sem reload.
     await holiday.evaluate(async()=>{
       const c=window.HubAcademicCalendar;
@@ -355,9 +356,23 @@ try {
     });
     await holiday.locator('#tab-interno').click();
     await bus.locator('#quick-linhas').click();
-    await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
+    await bus.locator('#internal-day').selectOption('diasUteis');
+    await bus.locator('[data-toggle-line-family="diasUteis:1"]').click();
     await bus.locator('#bus-lines-list [data-line="DU10"]').click();
     await bus.getByText('Linha sem saídas nesta escala.').waitFor();
+    const catalog=JSON.parse(await fs.readFile(path.join(ROOT,'data/operacao.json'),'utf8')).transportCatalog;
+    catalog.paradas[0].displayName='Parada de teste atualizada';
+    await holiday.evaluate(async catalog=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.transportCatalog=catalog;await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});},catalog);
+    await bus.locator('#body [data-back]').click();
+    await bus.locator('#quick-pontos').click();
+    await bus.locator('#q').fill('Parada de teste atualizada');
+    await bus.getByText('Parada de teste atualizada',{exact:true}).waitFor();
+    await holiday.evaluate(async()=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.notices=[{id:'notice-qa',scope:'all',start:'2026-12-14',end:'2026-12-14',text:'Aviso operacional de teste'}];x.institutionalLinks.push({id:'link-qa',kind:'about',label:'Link útil de teste',url:'https://www.ufmg.br/'});await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});});
+    await bus.getByText('Aviso operacional de teste',{exact:true}).waitFor();
+    await holiday.locator('#tab-sobre').click();await holiday.getByRole('link',{name:'Link útil de teste'}).waitFor();
+    await holiday.locator('#tab-menu').click();await holiday.locator('#ru-operational-notices').getByText('Aviso operacional de teste').waitFor();
+    await holiday.evaluate(async()=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.notices=[];x.institutionalLinks=x.institutionalLinks.filter(l=>l.id!=='link-qa');await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});});
+    await holiday.locator('#ru-operational-notices').waitFor({state:'hidden'});assert.equal(await holiday.locator('#institutional-links').isVisible(),false);
   }finally{await holiday.close();}
 
   // Um PWA instalado NÃO pode continuar executando app.js ou config.js
@@ -545,10 +560,10 @@ try {
         nodes=>nodes.filter(n=>n.getAttribute('aria-current')==='page').map(n=>n.id));
       assert.deepEqual(activeNav,['tab-sobre'],
         'Navegação precisa destacar somente a aba realmente visível');
-      assert.equal(await mobile.locator('.sobre-topic').count(),3,
+      assert.equal(await mobile.locator('.sobre-topic:visible').count(),3,
         'Sobre precisa de três regiões distintas');
       const aboutLayout=await mobile.evaluate(()=>{
-        const sections=[...document.querySelectorAll('.sobre-topic')];
+        const sections=[...document.querySelectorAll('.sobre-topic:not([hidden])')];
         return {width:document.documentElement.scrollWidth,
           gaps:sections.slice(1).map((n,i)=>n.getBoundingClientRect().top-
             sections[i].getBoundingClientRect().bottom),
@@ -592,13 +607,13 @@ try {
       assert.ok(dimensions.height>=40&&dimensions.width>=180,
         'Filtro de Linhas deve ser visível e tocável: '+JSON.stringify(dimensions));
       assert.match(await bus.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
-      assert.equal(await bus.locator('#bus-lines-list [data-line]').count()>0,true);
+      assert.equal(await bus.locator('#bus-lines-list [data-toggle-line-family]').count(),4);
       await filterInternal.click();
       assert.equal(await filterInternal.getAttribute('aria-pressed'),'true');
       assert.equal(await bus.locator('#bus-lines-list [data-externo-code]').count(),0);
       await filterMunicipal.click();
       assert.equal(await filterMunicipal.getAttribute('aria-pressed'),'true');
-      assert.equal(await bus.locator('#bus-lines-list [data-line]').count(),0);
+      assert.equal(await bus.locator('#bus-lines-list [data-toggle-line-family]').count(),0);
       assert.match(await bus.locator('#bus-lines-list .bus-line-group').first().innerText(),/Municipais/);
       await filterAll.click();
       assert.equal(await filterAll.getAttribute('aria-pressed'),'true');
@@ -685,7 +700,7 @@ try {
     await design.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-festas-1280.png')});
     await design.locator('#tab-sobre').click();
     await design.mouse.move(1,1);
-    assert.equal(await design.locator('.sobre-topic').count(),3);
+    assert.equal(await design.locator('.sobre-topic:visible').count(),3);
     assert.equal(await design.locator('#tab-sobre').getAttribute('aria-current'),'page');
     assert.equal(await design.locator('#tab-festas').getAttribute('aria-current'),'false');
     await design.waitForTimeout(230);
@@ -726,7 +741,7 @@ try {
     await narrow.locator('#tab-sobre').click();
     await narrow.locator('.sobre-topic').first().waitFor({state:'visible'});
     await noHorizontal('Sobre');
-    assert.equal(await narrow.locator('.sobre-topic').count(),3);
+    assert.equal(await narrow.locator('.sobre-topic:visible').count(),3);
     await narrow.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-sobre-320.png')});
     await narrow.locator('#tab-menu').click();
     await narrow.locator('#restaurant-trigger').waitFor({state:'visible'});
@@ -745,13 +760,13 @@ try {
     await combined.route('https://tile.openstreetmap.org/**',route=>route.abort());
     await combined.route('**/externo/catalog/manifest.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:2,stops:3,stopTimeRows:5,
+      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:3,stops:4,stopTimeRows:5,
         feedStartDate:'20260101',feedEndDate:'20261231'})
     }));
     await combined.route('**/externo/catalog/routes.json',route=>route.fulfill({
       status:200,contentType:'application/json',
       body:JSON.stringify([{id:'R1',code:'101',name:'BH Centro'},
-        {id:'R2',code:'901',name:'BH Pampulha'}])
+        {id:'R2',code:'901',name:'BH Pampulha'},{id:'R3',code:'999',name:'Linha distante'}])
     }));
     // Reproduce a small official-style municipal area in the unified map.
     await combined.route('**/externo/catalog/stops.json',route=>route.fulfill({
@@ -759,12 +774,13 @@ try {
       body:JSON.stringify({
         '14784087':['Av. Campus Principal',-19.8694,-43.9672],
         '14784088':['Av. Centro',-19.8697,-43.9676],
-        '14784089':['Av. Outra Linha',-19.8692,-43.9674]
+        '14784089':['Av. Outra Linha',-19.8692,-43.9674],
+        '99999999':['Parada distante',-19.99,-43.99]
       })
     }));
     await combined.route('**/externo/catalog/patterns.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify([{id:'p-qa',route:'R1',shape:'shape-out',headsign:'Centro',tripCount:10,stops:['14784087','14784088']},{id:'p-qa-reverse',route:'R1',shape:'shape-return',headsign:'Campus',tripCount:5,stops:['14784088','14784087']},{id:'p-other',route:'R2',stops:['14784089','14784088','14784087']}])
+      body:JSON.stringify([{id:'p-qa',route:'R1',shape:'shape-out',headsign:'Centro',tripCount:10,stops:['14784087','14784088']},{id:'p-qa-reverse',route:'R1',shape:'shape-return',headsign:'Campus',tripCount:5,stops:['14784088','14784087']},{id:'p-other',route:'R2',stops:['14784089','14784088','14784087']},{id:'p-far',route:'R3',stops:['99999999']}])
     }));
     let shapeRequests=0;
     const outward=[[-19.8694,-43.9672],[-19.86945,-43.96755],[-19.8697,-43.9676]];
@@ -845,7 +861,20 @@ try {
     await combined.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/onibus-320.png')});
     await combined.setViewportSize({width:390,height:844});
     await sheet.locator('#quick-linhas').click();
-    await sheet.locator('.internal-day-filter [data-cat="diasUteis"]').click();
+    await sheet.locator('#internal-day').selectOption('diasUteis');
+    const families=sheet.locator('#bus-lines-list [data-toggle-line-family]');
+    assert.equal(await families.count(),4);
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),0);
+    await sheet.locator('[data-toggle-line-family="diasUteis:2"]').click();
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),2);
+    await sheet.locator('#line-q').fill('Linha 02');
+    assert.equal(await families.count(),1);
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),2);
+    await sheet.locator('[data-toggle-line-family="diasUteis:2"]').click();
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),0);
+    await sheet.locator('#line-q').fill('');
+    assert.equal(await families.count(),4);
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),2);
     const stars=sheet.locator('#bus-lines-list [data-fav-list-line^="int:"]');
     await stars.nth(1).waitFor({state:'visible'});
     const favorite=await stars.nth(1).getAttribute('data-fav-list-line');
@@ -856,6 +885,11 @@ try {
       .getAttribute('aria-pressed'),'true');
 
     await sheet.locator('[data-externo-code="101"]').waitFor({state:'attached',timeout:15000});
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),0);
+    await sheet.locator('#line-q').fill('999');
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),1);
+    await sheet.locator('#line-q').fill('');
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),0);
     assert.match(await sheet.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
     assert.equal(await sheet.locator('input#line-q').count(),1,
       'Hub deve oferecer apenas uma busca de linha');
@@ -926,11 +960,24 @@ try {
       {timeout:10000});
     await sheet.locator('#quick-pontos').click();
     await sheet.locator('[data-ext-stop="14784087"]').waitFor({state:'visible',timeout:15000});
+    const internalPoints=sheet.locator('#list [data-stop]');
+    const municipalPoints=sheet.locator('#list [data-ext-stop]');
+    assert.equal(await internalPoints.count(),3);
+    assert.equal(await municipalPoints.count(),4,'Fixture municipal tem quatro pontos; exibir todos');
+    const nearestIds=await internalPoints.evaluateAll(nodes=>nodes.map(n=>n.dataset.stop));
     const internalStopStar=sheet.locator('#list [data-fav-stop-list]').nth(1);
     const stopId=await internalStopStar.getAttribute('data-fav-stop-list');
     await internalStopStar.click();
-    assert.equal(await sheet.locator('#list [data-fav-stop-list]').first()
-      .getAttribute('data-fav-stop-list'),stopId,'Ponto favorito deve subir sem seção especial');
+    assert.deepEqual(await internalPoints.evaluateAll(nodes=>nodes.map(n=>n.dataset.stop)),nearestIds,'Favoritar não altera ordem de proximidade');
+    assert.equal(await sheet.locator('[data-fav-stop-list="'+stopId+'"]').getAttribute('aria-pressed'),'true');
+    await sheet.locator('[data-toggle-internal-stops]').click();
+    assert.equal(await internalPoints.count(),49);
+    await sheet.locator('[data-toggle-internal-stops]').click();
+    assert.equal(await internalPoints.count(),3);
+    await sheet.locator('#q').fill('Escola de Música');
+    assert.ok(await internalPoints.count()>0);
+    await sheet.locator('#q').fill('');
+    assert.equal(await internalPoints.count(),3);
     await sheet.locator('[data-ext-stop="14784087"]').click();
     await sheet.locator('.municipal-detail-title').getByText('Av. Campus Principal').waitFor();
     await combined.waitForFunction(()=>new URL(location.href).searchParams.get('ponto')==='14784087',
@@ -1054,6 +1101,7 @@ try {
     const preview=await previewContext.newPage();
   await preview.clock.setFixedTime(fixtureTime);
     await preview.goto(previewOrigin+'/',{waitUntil:'domcontentloaded'});
+    await preview.locator('#restaurant-dialog[open]').waitFor({state:'visible'});
     const ruOptions=[
       ['RU Setorial I Campus Pampulha','6'],
       ['RU Setorial II Campus Pampulha','1'],

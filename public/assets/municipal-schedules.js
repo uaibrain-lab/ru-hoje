@@ -3,6 +3,7 @@
  * Só baixa 1 dos 256 shards por ponto, preservando uso móvel e plano gratuito.
  */
 const root='/externo/catalog/';
+const catalogFetch=(url,options)=>globalThis.HubMunicipalCatalog?.fetch(url,options)??fetch(url,options);
 const cache=new Map(),HOUR=3600000,DAY=86400000;
 const week=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 function bhDay(epoch){
@@ -23,7 +24,7 @@ async function json(url,fetchFn){
   if(!r.ok)throw Error('GTFS_HTTP_'+r.status);
   return r.json();
 }
-async function catalog(path,fetchFn=fetch){
+async function catalog(path,fetchFn=catalogFetch){
   if(!cache.has(path)){
     const p=json(root+path,fetchFn).catch(e=>{cache.delete(path);throw e});
     cache.set(path,p);
@@ -57,7 +58,7 @@ function firstIndex(times,n){
   while(lo<hi){const mid=(lo+hi)>>1;if(times[mid]<n)lo=mid+1;else hi=mid;}
   return lo;
 }
-export async function scheduledForStop(stopId,{now=Date.now(),fetchFn=fetch,routeCode=null}={}){
+export async function scheduledForStop(stopId,{now=Date.now(),fetchFn=catalogFetch,routeCode=null}={}){
   const [manifest,index,calendar]=await Promise.all([
     json(root+'manifest.json',fetchFn),
     catalog('arrivals/index.json',fetchFn),

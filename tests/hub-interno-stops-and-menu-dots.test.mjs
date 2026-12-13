@@ -62,3 +62,13 @@ test('aviso verboso da FUMP foi retirado sem esconder o estado sem cardápio',()
   assert.ok(app.includes('sem atendimento regular previsto'));
   assert.ok(!app.includes('sem cardápio carregado'));
 });
+
+test('lista inicial compacta e seletor nativo de escala',()=>{
+  const html=read('../public/interno/index.html');
+  assert.match(html,/<select id="internal-day"/);
+  assert.match(html,/internal\.slice\(0,3\)/);
+  assert.match(html,/items\.slice\(0,term\?70:5\)/);
+  assert.match(html,/data-toggle-internal-stops/);
+  assert.match(html,/if\(userCoords\)return userCoords/);
+  assert.match(html,/Busque pelo nome ou toque em um ponto no mapa/);
+});

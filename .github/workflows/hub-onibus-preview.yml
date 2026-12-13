@@ -5,14 +5,20 @@ on:
     branches:
       - fix/hub-onibus-unificado-sem-duplicacao-20261122
       - release/hub-producao-20261204
+      - feature/catalogo-dinamico-internos
     paths:
       - .github/workflows/hub-onibus-preview.yml
       - scripts/verify-onibus-preview.mjs
+      - scripts/verify-remote-municipal-snapshot.mjs
       - scripts/hub-legacy-externo-alias.mjs
       - scripts/verify-onibus-browser.mjs
       - scripts/verify-onibus-realtime-browser.mjs
       - scripts/smoke.mjs
       - 'tests/**'
+      - public/assets/academic-calendar.js
+      - public/assets/municipal-catalog.js
+      - public/assets/municipal-directions.js
+      - public/data/operacao.json
       - public/assets/municipal-realtime.js
       - public/assets/municipal-schedules.js
       - public/interno/index.html
@@ -65,9 +71,9 @@ jobs:
           set -euo pipefail
           source_repo=uaibrain-lab/onibusexternobh
           run_id="$REQUESTED_RUN"
-          if [[ "$GITHUB_REF_NAME" == "release/hub-producao-20261204" ]]; then
-            run_id=47421982986
-            expected_sha=1648aac580740fd81ff2b30b5878d9291e895e36
+          if [[ -z "$run_id" && ( "$GITHUB_REF_NAME" == "release/hub-producao-20261204" || "$GITHUB_REF_NAME" == "feature/catalogo-dinamico-internos" ) ]]; then
+            run_id=49171781143
+            expected_sha=3a4970767f7c2105d341405e4e7fc7a99bff8887
             for attempt in $(seq 1 80); do
               run="$(gh api "repos/$source_repo/actions/runs/$run_id")"
               test "$(jq -r .head_sha <<<"$run")" = "$expected_sha"
@@ -119,6 +125,10 @@ jobs:
           test -s "$RUNNER_TEMP/externo/catalog/stops.json"
           test -s "$RUNNER_TEMP/externo/catalog/arrivals/index.json"
           node scripts/stage-externo.mjs "$RUNNER_TEMP/externo"
+          if [[ "$GITHUB_REF_NAME" == "feature/catalogo-dinamico-internos" || "$GITHUB_REF_NAME" == "release/hub-producao-20261204" ]]; then
+            test -s "$RUNNER_TEMP/externo/municipal-catalog-pointer.json"
+            node scripts/verify-remote-municipal-snapshot.mjs "$RUNNER_TEMP/externo"
+          fi
           node scripts/hub-legacy-externo-alias.mjs
           node scripts/verify-onibus-preview.mjs
           echo HUB_ONIBUS_CATALOGO_COMPLETO_VALIDADO
@@ -145,14 +155,14 @@ jobs:
           echo HUB_ONIBUS_BROWSER_GATE_OK
 
       - name: Regressão completa da candidata de produção
-        if: github.ref_name == 'release/hub-producao-20261204'
+        if: github.ref_name == 'release/hub-producao-20261204' || github.ref_name == 'feature/catalogo-dinamico-internos'
         run: |
           npm test
           npm run test:e2e
           node scripts/verify-onibus-preview.mjs
 
       - name: Preparar pacote de Hosting isolado (sem Firestore/Auth)
-        if: github.ref_name == 'release/hub-producao-20261204'
+        if: github.ref_name == 'release/hub-producao-20261204' || github.ref_name == 'feature/catalogo-dinamico-internos'
         env:
           SOURCE_RUN: ${{ steps.package.outputs.run_id }}
         run: |
@@ -163,7 +173,7 @@ jobs:
           echo 'Pacote candidato, não publicar antes de validar Worker, CORS e homologação.' >> "$RUNNER_TEMP/hub-release/RELEASE.txt"
 
       - name: Disponibilizar candidata completa (sem deploy)
-        if: github.ref_name == 'release/hub-producao-20261204'
+        if: github.ref_name == 'release/hub-producao-20261204' || github.ref_name == 'feature/catalogo-dinamico-internos'
         uses: actions/upload-artifact@v4
         with:
           name: hub-producao-candidata-com-catalogo
@@ -173,7 +183,7 @@ jobs:
           if-no-files-found: error
 
       - name: Disponibilizar pacote integral de homologação
-        if: github.ref_name != 'release/hub-producao-20261204'
+        if: github.ref_name != 'release/hub-producao-20261204' && github.ref_name != 'feature/catalogo-dinamico-internos'
         uses: actions/upload-artifact@v4
         with:
           name: hub-onibus-homologacao-com-catalogo

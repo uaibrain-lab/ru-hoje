@@ -39,7 +39,7 @@ test('atualização remota atômica, horário alterado, erro preserva última ve
 
 test('horários externos só apontam para IDs reais do catálogo dos internos',()=>{
   const html=readFileSync(new URL('../public/interno/index.html',import.meta.url),'utf8');
-  const ids=new Set([...html.matchAll(/"idRota":"([^"]+)"/g)].map(m=>m[1]));
+  const ids=new Set(remote.transportCatalog.linhas.categoriasDias.flatMap(g=>g.linhas.map(l=>l.idRota)));
   assert.ok(ids.size>0);
   for(const id of Object.keys(remote.transportDepartures))assert.ok(ids.has(id),'idRota desconhecido: '+id);
 });
@@ -48,3 +48,19 @@ test('lista vazia de partidas é válida e representa suspensão de uma linha',(
   const x=structuredClone(c.snapshot());x.transportDepartures.DU10=[];assert.equal(c.valid(x),true);
   const html=readFileSync(new URL('../public/interno/index.html',import.meta.url),'utf8');assert.match(html,/if\(!hs\.length\)return/);
 });
+
+test('catálogo remoto valida paradas, trajetos, coordenadas e referências',()=>{
+  const d=remote.transportCatalog;assert.equal(c.validCatalog(d),true);
+  for(const mutate of [x=>x.paradas[0].coordenadas=[100,0],x=>x.paradas[0].nome='<img src=x>',x=>x.paradas.push(x.paradas[0]),x=>x.linhas.categoriasDias[0].linhas[0].itinerarioParadasIds.push('P999'),x=>x.linhas.categoriasDias[0].linhas[0].corHex='red;position:fixed']){const x=structuredClone(d);mutate(x);assert.equal(c.validCatalog(x),false)}
+  const x=structuredClone(remote);x.transportDepartures.UNKNOWN=['07:00'];assert.equal(c.valid(x),false);
+});
+
+test('avisos, links e regras de sentido são dados validados e opcionais',()=>{
+  const c=globalThis.HubAcademicCalendar,x=structuredClone(c.snapshot());
+  x.notices=[{id:'qa',scope:'ru',start:'2026-12-13',end:'2026-12-14',text:'Aviso de teste'}];
+  x.institutionalLinks=[{id:'catm',kind:'footer',label:'CATM',url:'https://www.instagram.com/catmufmg/'}];
+  assert.equal(c.valid(x),true);
+  for(const mutate of [y=>y.notices[0].text='<script>',y=>y.notices[0].end='2026-01-01',y=>y.institutionalLinks[0].url='javascript:alert(1)',y=>y.municipalDirectionRules=[{patternId:'bad',routeCode:'51',firstStop:'1',lastStop:'1',stopSequence:['1','2','1'],segments:[{from:'1',through:'2',destination:'Centro'}]}]]){const y=structuredClone(x);mutate(y);assert.equal(c.valid(y),false)}
+});
+
+test('URLs institucionais não colidem com a constante do endpoint operacional',()=>{const x=structuredClone(c.snapshot());x.institutionalLinks=[{id:'catm',kind:'footer',label:'CATM',url:'https://www.instagram.com/catmufmg/'}];assert.equal(c.valid(x),true);x.institutionalLinks[0].url='https://user:pass@example.com/';assert.equal(c.valid(x),false)});
