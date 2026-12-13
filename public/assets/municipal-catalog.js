@@ -16,6 +16,13 @@
     return [a,t].every(i=>i&&i.schema===1&&i.buckets===256&&i.version===p.version&&i.validThrough===m.feedEndDate)&&calendar&&calendar.services&&calendar.exceptions&&t.sizes&&Object.keys(t.sizes).length===256;
   }
   let base=LOCAL,pending=null,prepared=false,core=new Map();
+  const CACHE='hub-gtfs-immutable-v1';
+  async function immutableFetch(url,options,fetchFn){
+    let cache;try{cache=await root.caches?.open(CACHE);const hit=await cache?.match(url);if(hit)return hit}catch{}
+    const response=await fetchFn(url,options);
+    if(response.ok&&cache)try{await cache.put(url,response.clone())}catch{}
+    return response;
+  }
   async function prepare({fetchFn=root.fetch?.bind(root),pointer,today}={}){
     if(prepared)return base;
     if(pending)return pending;
@@ -28,7 +35,7 @@
         if(!validPointer(pointer)||!fetchFn)return base;
         const candidate='https://raw.githubusercontent.com/uaibrain-lab/onibusexternobh/'+pointer.commit+'/catalog/';
         const raw=await Promise.all(REQUIRED.map(async path=>{
-          const response=await fetchFn(candidate+path,{cache:'force-cache',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
+          const response=await immutableFetch(candidate+path,{cache:'force-cache',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)},fetchFn);
           if(!response.ok)throw Error('GTFS_REMOTE_HTTP');const body=await response.text();
           if(body.length>20*1024*1024)throw Error('GTFS_REMOTE_SIZE');return body;
         }));
@@ -48,7 +55,7 @@
     const name=path.split('?')[0];
     if(core.has(name))return new Response(core.get(name),{headers:{'Content-Type':'application/json'}});
     if(!/^(?:shapes\.json|(?:arrivals|rt-trips)\/[a-f0-9]{2}\.json\.gz)$/.test(name))throw Error('GTFS_REMOTE_PATH');
-    return root.fetch(base+name,{...options,cache:'force-cache',credentials:'omit',redirect:'error'});
+    return immutableFetch(base+name,{...options,cache:'force-cache',credentials:'omit',redirect:'error'},root.fetch.bind(root));
   }
   root.HubMunicipalCatalog=Object.freeze({prepare,fetch:catalogFetch,validate,source:()=>base});
 })(globalThis);

@@ -367,6 +367,12 @@ try {
     await bus.locator('#quick-pontos').click();
     await bus.locator('#q').fill('Parada de teste atualizada');
     await bus.getByText('Parada de teste atualizada',{exact:true}).waitFor();
+    await holiday.evaluate(async()=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.notices=[{id:'notice-qa',scope:'all',start:'2026-12-14',end:'2026-12-14',text:'Aviso operacional de teste'}];x.institutionalLinks.push({id:'link-qa',kind:'about',label:'Link útil de teste',url:'https://www.ufmg.br/'});await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});});
+    await bus.getByText('Aviso operacional de teste',{exact:true}).waitFor();
+    await holiday.locator('#tab-sobre').click();await holiday.getByRole('link',{name:'Link útil de teste'}).waitFor();
+    await holiday.locator('#tab-menu').click();await holiday.locator('#ru-operational-notices').getByText('Aviso operacional de teste').waitFor();
+    await holiday.evaluate(async()=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.notices=[];x.institutionalLinks=x.institutionalLinks.filter(l=>l.id!=='link-qa');await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});});
+    await holiday.locator('#ru-operational-notices').waitFor({state:'hidden'});assert.equal(await holiday.locator('#institutional-links').isVisible(),false);
   }finally{await holiday.close();}
 
   // Um PWA instalado NÃO pode continuar executando app.js ou config.js
@@ -554,10 +560,10 @@ try {
         nodes=>nodes.filter(n=>n.getAttribute('aria-current')==='page').map(n=>n.id));
       assert.deepEqual(activeNav,['tab-sobre'],
         'Navegação precisa destacar somente a aba realmente visível');
-      assert.equal(await mobile.locator('.sobre-topic').count(),3,
+      assert.equal(await mobile.locator('.sobre-topic:visible').count(),3,
         'Sobre precisa de três regiões distintas');
       const aboutLayout=await mobile.evaluate(()=>{
-        const sections=[...document.querySelectorAll('.sobre-topic')];
+        const sections=[...document.querySelectorAll('.sobre-topic:not([hidden])')];
         return {width:document.documentElement.scrollWidth,
           gaps:sections.slice(1).map((n,i)=>n.getBoundingClientRect().top-
             sections[i].getBoundingClientRect().bottom),

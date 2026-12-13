@@ -1381,14 +1381,14 @@ function linesList(){
     '<div id="bus-lines-list">'+combinedLineRows()+'</div>';
 }
 function operationalTransportNotices(){return globalThis.HubAcademicCalendar.notices('onibus').map(n=>'<p class="note">'+esc(n.text)+(n.url?' <a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">Saiba mais</a>':'')+'</p>').join('');}
-function home(){return operationalTransportNotices()+ `${tab==='pontos'?`<label class="srch">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}<input id="q" type="search" placeholder="Buscar ponto" aria-label="Buscar ponto pelo nome" value="${esc(q)}"></label><div id="list">${stopsList()}</div>`:linesList()}`}
+function home(){return `${tab==='pontos'?`<label class="srch">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}<input id="q" type="search" placeholder="Buscar ponto" aria-label="Buscar ponto pelo nome" value="${esc(q)}"></label><div id="list">${stopsList()}</div>`:linesList()}`}
 
 function render(){
   if(serviceAlertNotice.dataset.context&&
      serviceAlertNotice.dataset.context!==currentMunicipalAlertContext())
      hideServiceAlertNotice();
   const fallback=!window.L?'<p class="note" role="status">Mapa indisponível nesta conexão. Você ainda pode pesquisar pontos e consultar horários; para exibir o mapa, conecte-se à internet.</p>':'';
-  el.innerHTML=fallback+(view.t==='home'?home():view.t==='stop'?stopView(view.id):
+  el.innerHTML=fallback+operationalTransportNotices()+(view.t==='home'?home():view.t==='stop'?stopView(view.id):
     view.t==='line'?lineView():municipalPointContext()?municipalStopView(municipalPointId(),pointLineCode()):
     view.t==='municipal-line'?municipalLineView(view.code):nearView());
   el.scrollTop=0;
