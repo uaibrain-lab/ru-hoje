@@ -37,7 +37,8 @@ test('domingo é marcado para todos os RUs; sem RU e data inválida não gera bo
 test('mapa mantém os 49 pontos com mesmo desenho e sem origem azul',()=>{
   const page=read('../public/interno/index.html');
   const start=page.indexOf('const D=');
-  const end=page.indexOf(';\nconst S=',start);
+  const endMatch=/;\r?\nconst S=/.exec(page.slice(start));
+  const end=endMatch?start+endMatch.index:-1;
   assert.ok(start>=0 && end>start);
   const data=JSON.parse(page.slice(start+'const D='.length,end));
   const origin=data.paradas.find(p=>p.nome==='Escola de Música (Ida)');
