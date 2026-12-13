@@ -8,10 +8,9 @@ import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createPreviewServer} from './preview-local.mjs';
 
-const dateParts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
-  timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'
-}).formatToParts(new Date()).map(part=>[part.type,part.value]));
-const today=dateParts.year+'-'+dateParts.month+'-'+dateParts.day;
+// Segunda-feira letiva fixa: não depende de férias, feriados ou domingo da execução.
+const fixtureTime=new Date('2026-11-16T15:00:00Z');
+const today='2026-11-16';
 const recipes=[
   {tipoPrato:'Prato protéico 1',descricaoPrato:'Strogonoff de Carne'},
   {tipoPrato:'Prato protéico 1',descricaoPrato:'Hambúrguer de grão-de-bico'},
@@ -28,7 +27,7 @@ const getResponse=async url=>{
   }] : [];
   return new Response(JSON.stringify({id:Number(id),cardapios}),{
     status:200,headers:{'Content-Type':'application/json',
-      'X-Menu-Fetched-At':new Date().toISOString()}
+      'X-Menu-Fetched-At':fixtureTime.toISOString()}
   });
 };
 const server=createPreviewServer({fetchFn:getResponse});
@@ -44,6 +43,7 @@ try{
         viewport:{width,height},serviceWorkers:'block'
       });
       await page.emulateMedia({colorScheme:theme});
+      await page.clock.setFixedTime(fixtureTime);
       await page.addInitScript(()=>{
         localStorage.setItem('ruhoje:restaurant:v1','saude');
       });
