@@ -328,13 +328,14 @@ try {
     await holiday.locator('#tab-interno').click();
     const bus=holiday.frameLocator('#interno-frame');
     await bus.locator('#sheet').waitFor();
-    const vacationChip=bus.locator('.internal-day-filter [data-cat="feriasRecessos"]').first();
-    await vacationChip.waitFor();
-    assert.equal(await vacationChip.getAttribute('aria-pressed'),'true');
-    await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
-    assert.equal(await vacationChip.getAttribute('aria-pressed'),'false');
-    await vacationChip.click();
-    assert.equal(await vacationChip.getAttribute('aria-pressed'),'true');
+    const daySelect=bus.locator('#internal-day');
+    await daySelect.waitFor();
+    assert.equal(await daySelect.inputValue(),'feriasRecessos');
+    assert.equal(await daySelect.locator('option').count(),3);
+    await daySelect.selectOption('diasUteis');
+    assert.equal(await daySelect.inputValue(),'diasUteis');
+    await daySelect.selectOption('feriasRecessos');
+    assert.equal(await daySelect.inputValue(),'feriasRecessos');
     // Alterar somente JSON no servidor: o iframe recebe storage event sem reload.
     await holiday.evaluate(async()=>{
       const c=window.HubAcademicCalendar;
@@ -355,7 +356,7 @@ try {
     });
     await holiday.locator('#tab-interno').click();
     await bus.locator('#quick-linhas').click();
-    await bus.locator('.internal-day-filter [data-cat="diasUteis"]').first().click();
+    await bus.locator('#internal-day').selectOption('diasUteis');
     await bus.locator('#bus-lines-list [data-line="DU10"]').click();
     await bus.getByText('Linha sem saídas nesta escala.').waitFor();
     const catalog=JSON.parse(await fs.readFile(path.join(ROOT,'data/operacao.json'),'utf8')).transportCatalog;
@@ -852,7 +853,7 @@ try {
     await combined.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/onibus-320.png')});
     await combined.setViewportSize({width:390,height:844});
     await sheet.locator('#quick-linhas').click();
-    await sheet.locator('.internal-day-filter [data-cat="diasUteis"]').click();
+    await sheet.locator('#internal-day').selectOption('diasUteis');
     const stars=sheet.locator('#bus-lines-list [data-fav-list-line^="int:"]');
     await stars.nth(1).waitFor({state:'visible'});
     const favorite=await stars.nth(1).getAttribute('data-fav-list-line');
@@ -933,11 +934,24 @@ try {
       {timeout:10000});
     await sheet.locator('#quick-pontos').click();
     await sheet.locator('[data-ext-stop="14784087"]').waitFor({state:'visible',timeout:15000});
+    const internalPoints=sheet.locator('#list [data-stop]');
+    const municipalPoints=sheet.locator('#list [data-ext-stop]');
+    assert.equal(await internalPoints.count(),3);
+    assert.equal(await municipalPoints.count(),2,'Fixture municipal tem dois pontos; exibir ambos');
+    const nearestIds=await internalPoints.evaluateAll(nodes=>nodes.map(n=>n.dataset.stop));
     const internalStopStar=sheet.locator('#list [data-fav-stop-list]').nth(1);
     const stopId=await internalStopStar.getAttribute('data-fav-stop-list');
     await internalStopStar.click();
-    assert.equal(await sheet.locator('#list [data-fav-stop-list]').first()
-      .getAttribute('data-fav-stop-list'),stopId,'Ponto favorito deve subir sem seção especial');
+    assert.deepEqual(await internalPoints.evaluateAll(nodes=>nodes.map(n=>n.dataset.stop)),nearestIds,'Favoritar não altera ordem de proximidade');
+    assert.equal(await sheet.locator('[data-fav-stop-list="'+stopId+'"]').getAttribute('aria-pressed'),'true');
+    await sheet.locator('[data-toggle-internal-stops]').click();
+    assert.equal(await internalPoints.count(),49);
+    await sheet.locator('[data-toggle-internal-stops]').click();
+    assert.equal(await internalPoints.count(),3);
+    await sheet.locator('#q').fill('Escola de Música');
+    assert.ok(await internalPoints.count()>0);
+    await sheet.locator('#q').fill('');
+    assert.equal(await internalPoints.count(),3);
     await sheet.locator('[data-ext-stop="14784087"]').click();
     await sheet.locator('.municipal-detail-title').getByText('Av. Campus Principal').waitFor();
     await combined.waitForFunction(()=>new URL(location.href).searchParams.get('ponto')==='14784087',
@@ -1061,6 +1075,7 @@ try {
     const preview=await previewContext.newPage();
   await preview.clock.setFixedTime(fixtureTime);
     await preview.goto(previewOrigin+'/',{waitUntil:'domcontentloaded'});
+    await preview.locator('#restaurant-dialog[open]').waitFor({state:'visible'});
     const ruOptions=[
       ['RU Setorial I Campus Pampulha','6'],
       ['RU Setorial II Campus Pampulha','1'],

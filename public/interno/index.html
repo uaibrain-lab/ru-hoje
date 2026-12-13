@@ -417,10 +417,11 @@ i{font-style:normal;font-size:14px;font-weight:400}
 .municipal-detail-head .back{flex:none;width:44px;height:44px;border:1px solid var(--line)}
 .municipal-detail-head>div{flex:1;min-width:0}
 /* Filtros de dia pertencem apenas aos internos; hierarquia secundária. */
-#sheet .internal-transport-group .internal-day-filter{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;padding:0;overflow:visible}
-#sheet .internal-transport-group .internal-day-filter button{min-height:32px;padding:5px 9px;font-size:11.5px;line-height:1.3;font-weight:550;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--mut);white-space:nowrap}
-#sheet .internal-transport-group .internal-day-filter button[aria-pressed="true"]{background:var(--bg2);color:var(--ink);border-color:var(--line);font-weight:700}
-#sheet .internal-transport-group .internal-day-filter button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#sheet .internal-day-filter{display:flex;align-items:center;margin:0 0 8px}
+#sheet .internal-day-filter select{width:auto;max-width:100%;min-height:40px;padding:7px 28px 7px 12px;font:inherit;font-size:13px;font-weight:650;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:9px;cursor:pointer;color-scheme:light dark}
+#sheet .internal-day-filter select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#sheet .nearby-more{display:block;width:100%;min-height:40px;margin:5px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink);font-size:13px;font-weight:650;cursor:pointer}
+#sheet .nearby-hint{font-size:12px;color:var(--mut);margin:6px 0 10px;line-height:1.45}
 .municipal-arrivals{display:grid;gap:8px;margin:0 0 14px}
 .municipal-arrival{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);text-align:left;width:100%;min-height:54px}
 .municipal-code{flex:none;min-width:46px;border-radius:9px;padding:7px 5px;text-align:center;font-size:12px;font-weight:850;color:#fff;background:#7556c9}
@@ -735,7 +736,7 @@ function arrRow(a,id,hero){const {l,ts}=a,live=isLive(),has=ts.length;
   return `<button class="${hero?'next':'row'}" style="--c:${l.corHex}" data-line="${l.idRota}" data-focus="${id}"><span class="num" style="background:${l.corHex}">${l.linha}</span><span class="info"><b>${title(l)}</b><small>${esc(variant(l))}${more?(variant(l)?'<br>':'')+'Depois: '+more:''}</small></span><span class="eta">${has?eta(ts[0]):'<b style="font-size:15px">Sem saídas</b>'}<small>${sub}</small></span></button>`}
 
 const banner=()=>{const d=serviceDay();const msg=d.period?('Férias acadêmicas · '+(d.estimated?'escala prevista':'escala confirmada'))+(d.period.resume?' até '+d.period.end.split('-').reverse().slice(0,2).join('/'):'')+'. ':'';return (!d.operates&&dow()!==0?'<p class="note">Sem operação dos internos hoje.</p>':'')+(msg?'<p class="note">'+msg+'<a href="https://www.ufmg.br/transporte/" target="_blank" rel="noopener noreferrer">Fonte oficial</a></p>':'')+(dow()===0&&!d.operates?'<p class="note">Sem ônibus internos aos domingos.</p>':(!isLive()?`<p class="note">Consulta de horários de ${CATS.find(c=>c[0]===cat)[1].toLowerCase()}.</p>`:''));};
-const catBar=()=>`<div class="chips internal-day-filter" role="group" aria-label="Dias de atendimento dos ônibus internos">${CATS.map(c=>`<button type="button" data-cat="${c[0]}" aria-pressed="${c[0]===cat}">${c[1]}</button>`).join('')}</div>`;
+const catBar=()=>`<div class="internal-day-filter"><select id="internal-day" aria-label="Horário dos ônibus internos">${CATS.map(c=>`<option value="${c[0]}"${c[0]===cat?' selected':''}>${c[1]}</option>`).join('')}</select></div>`;
 const disclaimer='<p class="note">Horários aproximados, sujeitos a atrasos.</p>';
 const ic=(p,f)=>`<svg class="ic" viewBox="0 0 24 24" fill="${f||'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const STAR='<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>';
@@ -1213,39 +1214,53 @@ function nearView(){
   return `${back}<h2>Ponto mais próximo</h2>${note}${far}${row(t)}${t.source==='internal'?banner()+'<h3>Próximos ônibus aqui</h3>'+stopBody(t.id):''}<h3>Outros pontos perto</h3>${rest.map(row).join('')}`;
 }
 
+let showAllInternalStops=false;
+function nearbyReference(){
+  if(userCoords)return userCoords;
+  const center=map?.getCenter();return center?[center.lat,center.lng]:[-19.8695,-43.9675];
+}
+function refreshNearbyList(){
+  const list=document.getElementById('list');
+  if(view.t!=='home'||tab!=='pontos'||!list||q.trim())return;
+  if(list.contains(document.activeElement))return;
+  const scroll=el.scrollTop;list.innerHTML=stopsList();el.scrollTop=scroll;
+}
 function stopsList(){
-  const term=norm(q.trim());let out='';
+  const term=norm(q.trim()),origin=nearbyReference();
+  const distance=coords=>hav(...origin,...coords);
+  const compareDistance=(a,b)=>a.distance-b.distance||a.name.localeCompare(b.name,'pt-BR');
+  const distanceText=d=>fmD(d)+(userCoords?'':' do centro do mapa');
+  let out='';
   {
     const internal=D.paradas.filter(p=>norm(stopName(p)).includes(term)||norm(p.nome).includes(term))
-      .sort((a,b)=>Number(fav.includes(b.idParada))-Number(fav.includes(a.idParada))||
-        a.nome.localeCompare(b.nome,'pt'));
+      .map(p=>({p,name:stopName(p),distance:distance(p.coordenadas)})).sort(compareDistance);
+    const shown=term||showAllInternalStops?internal:internal.slice(0,3);
     out+='<section class="internal-transport-group" aria-label="Pontos internos"><h3 class="bus-line-group">Internos</h3>'+catBar()+banner();
-    out+=internal.map(p=>{
+    out+=shown.map(({p,distance:d})=>{
       const count=lines().filter(l=>offs(l)[p.idParada]!==undefined).length;
       const row='<button class="row" data-stop="'+esc(p.idParada)+'"><span class="pin"></span>'+
         '<span class="info"><b>'+esc(stopName(p))+'</b><small>'+
-        (count?count+(count>1?' linhas':' linha'):'Sem saídas neste dia')+'</small></span></button>';
+        (count?count+(count>1?' linhas':' linha'):'Sem saídas neste dia')+' · '+esc(distanceText(d))+'</small></span></button>';
       return starRow(row,p.idParada,fav.includes(p.idParada),stopName(p),'fav-stop-list');
     }).join('')||'<p>Nenhum ponto interno corresponde à busca.</p>';
+    if(!term&&internal.length>3)out+='<button type="button" class="nearby-more" data-toggle-internal-stops aria-expanded="'+showAllInternalStops+'">'+(showAllInternalStops?'Mostrar menos':'Ver todos os pontos')+'</button>';
     out+='</section>';
   }
   {
-    out+='<h3 class="bus-line-group">Municipais</h3>';
+    out+='<section aria-label="Pontos municipais"><h3 class="bus-line-group">Municipais</h3>';
     if(externalStops){
-      const center=map?.getCenter()||{lat:-19.8695,lng:-43.9675};
-      const items=Object.entries(externalStops).filter(([id,p])=>Array.isArray(p)&&
-        (!term||norm(p[0]+' '+id).includes(term)))
-        .sort((a,b)=>Number(externalFav.includes(b[0]))-Number(externalFav.includes(a[0]))||
-          ((+a[1][1]-center.lat)**2+(+a[1][2]-center.lng)**2)-
-          ((+b[1][1]-center.lat)**2+(+b[1][2]-center.lng)**2));
-      const shown=items.slice(0,term?70:28);
-      out+=shown.map(([id,p])=>starRow('<button class="row" data-ext-stop="'+esc(id)+'">'+
+      const items=Object.entries(externalStops).filter(([id,p])=>Array.isArray(p)&&typeof p[0]==='string'&&
+        Number.isFinite(+p[1])&&Number.isFinite(+p[2])&&(!term||norm(p[0]+' '+id).includes(term)))
+        .map(([id,p])=>({id,name:p[0],distance:distance([+p[1],+p[2]])})).sort(compareDistance);
+      const shown=items.slice(0,term?70:5);
+      out+=shown.map(({id,name,distance:d})=>starRow('<button class="row" data-ext-stop="'+esc(id)+'">'+
         '<span class="pin municipal-list-pin" aria-hidden="true"></span><span class="info"><b>'+
-        esc(p[0])+'</b></span></button>',
-        id,externalFav.includes(id),p[0],'fav-ext-stop')).join('')||
+        esc(name)+'</b><small>'+esc(distanceText(d))+'</small></span></button>',
+        id,externalFav.includes(id),name,'fav-ext-stop')).join('')||
         '<p>Nenhum ponto municipal corresponde à busca.</p>';
-      if(items.length>shown.length)out+='<p class="bus-line-note">Busque pelo nome para encontrar outro ponto.</p>';
+      out+='<p class="nearby-hint">Busque pelo nome ou toque em um ponto no mapa.</p>';
     }else out+='<p role="status" class="bus-line-hint">'+(externalMapInflight||externalState==='loading'?'Carregando pontos…':'Pontos indisponíveis no momento.')+'</p>';
+    out+='</section>';
   }
   return out;
 }
@@ -1599,7 +1614,7 @@ if(window.L){
       requestAnimationFrame(renderTransportMap);
     }
   });
-  map.on('moveend zoomend',()=>renderTransportMap());
+  map.on('moveend zoomend',()=>{renderTransportMap();if(!userCoords)refreshNearbyList()});
   window.addEventListener('resize',invalidateMap,{passive:true});
   if(typeof ResizeObserver==='function')new ResizeObserver(invalidateMap).observe(document.documentElement);
 }else{
@@ -1748,9 +1763,10 @@ function requestLocation(manual=false){
     const coords=[pos.coords.latitude,pos.coords.longitude];
     if(!coords.every(Number.isFinite)){reject(Error('LOCATION_INVALID'));return}
     userCoords=coords;
+    refreshNearbyList();
     if(usr){usr.clearLayers();L.circleMarker(coords,{radius:8,color:'#fff',weight:3,fillColor:'#2e90fa',fillOpacity:1,interactive:false,className:'user-location-marker'}).addTo(usr);}
     resolve(coords);
-  },error=>{userCoords=null;if(usr)usr.clearLayers();reject(error)},{enableHighAccuracy:manual,timeout:10000,maximumAge:30000})).finally(()=>{locationRequest=null});
+  },error=>{userCoords=null;if(usr)usr.clearLayers();refreshNearbyList();reject(error)},{enableHighAccuracy:manual,timeout:10000,maximumAge:30000})).finally(()=>{locationRequest=null});
   return locationRequest;
 }
 async function requestInitialLocation(){
@@ -1812,7 +1828,7 @@ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   else if(d.externalMore!==undefined){externalExpanded=true;repaintLineList()}
   else if(d.externalRetry!==undefined)void loadExternalLines(true);
   else if(d.tab){pickQuickTab(d.tab)}
-  else if(d.cat&&CATS.some(c=>c[0]===d.cat)){const scroll=el.scrollTop;cat=d.cat;manualCategory=true;render();el.scrollTop=scroll;el.querySelector('[data-cat="'+cat+'"]')?.focus({preventScroll:true})}
+  else if(d.toggleInternalStops!==undefined){const scroll=el.scrollTop;showAllInternalStops=!showAllInternalStops;document.getElementById('list').innerHTML=stopsList();el.scrollTop=scroll;el.querySelector('[data-toggle-internal-stops]')?.focus({preventScroll:true})}
   else if(d.favStopList){fav=fav.includes(d.favStopList)?fav.filter(x=>x!==d.favStopList):
     [...fav,d.favStopList];saveFav();repaintFavorites()}
   else if(d.favListLine){lineFav=lineFav.includes(d.favListLine)?
@@ -1832,8 +1848,9 @@ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     }
   }
   else if(d.home!==undefined){hist=[];view={t:'home'};tab='pontos';apply()}});
+el.addEventListener('change',e=>{if(e.target.id==='internal-day'&&CATS.some(c=>c[0]===e.target.value)){const scroll=el.scrollTop;cat=e.target.value;manualCategory=true;render();el.scrollTop=scroll;el.querySelector('#internal-day')?.focus({preventScroll:true});}});
 el.addEventListener('input',e=>{
-  if(e.target.id==='q'){q=e.target.value;document.getElementById('list').innerHTML=stopsList()}
+  if(e.target.id==='q'){q=e.target.value;showAllInternalStops=false;document.getElementById('list').innerHTML=stopsList()}
   else if(e.target.id==='line-q'){lineQuery=e.target.value;externalExpanded=false;repaintLineList()}
 });
 window.addEventListener('message',e=>{
