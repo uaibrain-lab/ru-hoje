@@ -10,7 +10,8 @@ const backupPath='../backups/interno/rotas-paradas-horarios-2026-11-17.json';
 function originalData() {
   const html=read(path);
   const start=html.indexOf('const D=');
-  const end=html.indexOf(';\nconst S=',start);
+  const endMatch=/;\r?\nconst S=/.exec(html.slice(start));
+  const end=endMatch?start+endMatch.index:-1;
   assert.ok(start>=0 && end>start,'A origem inline de dados do Interno deve existir');
   return JSON.parse(html.slice(start+'const D='.length,end));
 }
