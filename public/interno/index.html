@@ -864,16 +864,17 @@ function selectedMunicipalPattern(code=view.code){
   const variants=contextualMunicipalPatterns(code);
   return variants.find(p=>String(p.id)===String(view.pattern))||variants[0];
 }
-function municipalDirectionLabels(variants,code){
+function municipalDirectionLabels(variants,code,stopId=null){
   const route=externalRoutes.find(r=>r.code.toUpperCase()===String(code).toUpperCase());
-  return globalThis.HubMunicipalDirections.labels(variants,route,externalStops);
+  return globalThis.HubMunicipalDirections.labels(variants,route,externalStops,stopId);
 }
 function contextualDirectionSelector(){
   const variants=contextualMunicipalPatterns();
-  if(variants.length<=1)return '';
-  const active=selectedMunicipalPattern()?.id,labels=municipalDirectionLabels(variants,view.code);
+  if(!variants.length)return '';
+  const active=selectedMunicipalPattern()?.id,labels=municipalDirectionLabels(variants,view.code,municipalPointId());
+  if(variants.length===1)return '<p class="note">'+esc(labels[0])+'</p>';
   return '<div class="route-map-caption">Percurso no mapa</div><div class="municipal-direction-list" role="group" aria-label="Percurso no mapa">'+
-    variants.slice(0,12).map((p,i)=>'<button type="button" data-point-map-pattern="'+esc(p.id)+'" aria-pressed="'+String(String(active)===String(p.id))+'">'+esc(labels[i])+'</button>').join('')+'</div>';
+    variants.map((p,i)=>'<button type="button" data-point-map-pattern="'+esc(p.id)+'" aria-pressed="'+String(String(active)===String(p.id))+'">'+esc(labels[i])+'</button>').join('')+'</div>';
 }
 function municipalLineView(code){
   const route=externalRoutes.find(r=>r.code.toUpperCase()===String(code).toUpperCase());
@@ -889,7 +890,7 @@ function municipalLineView(code){
     '<h3>Avisos de serviço</h3><div id="municipal-alert-rows"></div>'+
     '<small>Fonte: SUMOB</small></section>'+
     (variants.length?'<h3>Sentido ou percurso</h3><div class="municipal-direction-list" role="group" aria-label="Selecionar sentido ou percurso">'+
-      variants.slice(0,12).map((p,i)=>'<button type="button" data-municipal-pattern="'+esc(p.id)+
+      variants.map((p,i)=>'<button type="button" data-municipal-pattern="'+esc(p.id)+
       '" aria-pressed="'+String(String(active)===String(p.id))+'">'+
       esc(labels[i])+'</button>').join('')+'</div>':'')+
     '<h3>Paradas</h3><div class="municipal-stops-list">'+
@@ -1134,7 +1135,7 @@ async function populateMunicipalRealtime(id){
       timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
     return (lineCode?'<div class="municipal-arrival">':'<button type="button" class="municipal-arrival" data-externo-code="'+esc(item.route.code)+'">')+
       '<span class="municipal-code">'+esc(item.route.code)+'</span>'+
-      '<span class="municipal-destination">'+esc(item.route.name||'Linha municipal')+
+      '<span class="municipal-destination">'+esc(directionConsensus(item.route,id)||'Sentido não confirmado')+
       '<small>'+(item.type==='departure'?'Partida prevista':'Chegada prevista')+
       ' · '+clock+'</small></span>'+
       '<span class="municipal-time">'+(minutes===0?'agora':minutes+' min')+'</span>'+(lineCode?'</div>':'</button>');
@@ -1160,18 +1161,26 @@ async function populateMunicipalStop(id){
     destination.innerHTML=found.length?
       found.map(r=>'<button type="button" class="municipal-arrival" data-externo-code="'+esc(r.code)+'">'+
         '<span class="municipal-code">'+esc(r.code)+'</span>'+
-        '<span class="municipal-destination">'+esc(r.name)+'</span>'+
+        '<span class="municipal-destination">'+esc(directionConsensus(r,id)||r.name)+(directionConsensus(r,id)?'':'<small>Confira o percurso</small>')+'</span>'+
         '<span aria-hidden="true">›</span></button>').join(''):
       '<p class="note">Linhas deste ponto indisponíveis neste momento.</p>';
   }
   void refreshMunicipalSchedules(id);
 }
+function directionConsensus(route,stop){
+  const variants=municipalLinePatterns(route.code).filter(p=>p.stops.some(id=>String(id)===String(stop)));
+  return globalThis.HubMunicipalDirections.consensusAtStop(variants,route,externalStops,stop);
+}
 function scheduledDirectionLabel(row,stop){
   const variants=municipalLinePatterns(row.code).filter(p=>p.stops.some(id=>String(id)===String(stop)));
   const raw=String(row.destination||'').trim();
   const matches=variants.filter(p=>String(p.headsign||'').trim().toLocaleLowerCase('pt-BR')===raw.toLocaleLowerCase('pt-BR'));
-  const labels=municipalDirectionLabels(matches,row.code);
-  return raw&&labels.length===1?labels[0]:raw||'Destino não informado';
+  const route=externalRoutes.find(r=>r.code.toUpperCase()===String(row.code).toUpperCase());
+  const candidates=matches.length?matches:variants;
+  const consensus=globalThis.HubMunicipalDirections.consensusAtStop(candidates,route,externalStops,stop);
+  if(consensus)return consensus;
+  if(matches.length===1)return municipalDirectionLabels(matches,row.code,stop)[0];
+  return raw?raw+' · sentido não confirmado':'Sentido não confirmado';
 }
 async function refreshMunicipalSchedules(id){
   if(!municipalPointContext()||municipalPointId()!==String(id)||document.hidden)return;
