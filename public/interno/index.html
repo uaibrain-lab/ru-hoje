@@ -422,6 +422,12 @@ i{font-style:normal;font-size:14px;font-weight:400}
 #sheet .internal-day-filter select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #sheet .nearby-more{display:block;width:100%;min-height:40px;margin:5px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink);font-size:13px;font-weight:650;cursor:pointer}
 #sheet .nearby-hint{font-size:12px;color:var(--mut);margin:6px 0 10px;line-height:1.45}
+.internal-line-family{margin:0 0 7px}
+#sheet .internal-family-toggle{width:100%;min-height:48px;text-align:left;display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer}
+.internal-family-toggle .family-chevron{flex:none;color:var(--mut);font-size:17px;transition:transform .15s}
+.internal-family-toggle[aria-expanded="true"] .family-chevron{transform:rotate(90deg)}
+.internal-family-variants{margin:4px 0 9px 14px;padding-left:8px;border-left:1px solid var(--line)}
+.internal-family-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .municipal-arrivals{display:grid;gap:8px;margin:0 0 14px}
 .municipal-arrival{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);text-align:left;width:100%;min-height:54px}
 .municipal-code{flex:none;min-width:46px;border-radius:9px;padding:7px 5px;text-align:center;font-size:12px;font-weight:850;color:#fff;background:#7556c9}
@@ -647,7 +653,9 @@ const FILTER_LABELS={all:'Todos',internal:'Internos',external:'Municipais'};
 let internalPins=null,municipalPins=null,busPins=null,gpsLast=0,gpsBusy=false,gpsCount=0;
 let lineScope='',lineLayerVisible=true,gpsScope='',gpsScopeVersion=0,pointGpsFramed=false,userCoords=null,locationRequest=null,autoLocationStarted=false;
 
-let lineFilter='all',lineQuery='',externalRoutes=[],externalState='idle',externalExpanded=false,
+const expandedInternalFamilies=new Set();
+const MUNICIPAL_NEAR_METERS=500;
+let lineFilter='all',lineQuery='',externalRoutes=[],externalState='idle',
   externalLastCheck=0,externalInflight=null;
 const municipalDay=()=>{
   const z=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
@@ -1220,11 +1228,12 @@ function nearbyReference(){
   const center=map?.getCenter();return center?[center.lat,center.lng]:[-19.8695,-43.9675];
 }
 function refreshNearbyList(){
-  const list=document.getElementById('list');
-  if(view.t!=='home'||tab!=='pontos'||!list||q.trim())return;
+  if(view.t!=='home')return;
+  const list=document.getElementById(tab==='linhas'?'bus-lines-list':'list');
+  if(!list||(tab==='linhas'?lineQuery:q).trim())return;
   if(list.contains(document.activeElement)){nearbyRefreshPending=true;return;}
   nearbyRefreshPending=false;
-  const scroll=el.scrollTop;list.innerHTML=stopsList();el.scrollTop=scroll;
+  const scroll=el.scrollTop;list.innerHTML=tab==='linhas'?combinedLineRows():stopsList();el.scrollTop=scroll;
 }
 function stopsList(){
   const term=norm(q.trim()),origin=nearbyReference();
@@ -1265,39 +1274,70 @@ function stopsList(){
   }
   return out;
 }
+function nearbyMunicipalLines(){
+  if(!externalStops||!externalPatterns)return null;
+  const origin=nearbyReference(),nearStops=new Map();
+  for(const [id,p] of Object.entries(externalStops)){
+    if(!Array.isArray(p)||!Number.isFinite(+p[1])||!Number.isFinite(+p[2]))continue;
+    const distance=hav(...origin,+p[1],+p[2]);
+    if(distance<=MUNICIPAL_NEAR_METERS)nearStops.set(String(id),distance);
+  }
+  const nearby=new Map();
+  for(const pattern of externalPatterns){
+    if(!pattern||!Array.isArray(pattern.stops))continue;
+    const id=String(pattern.route);
+    for(const stop of pattern.stops){
+      const d=nearStops.get(String(stop));
+      if(d!==undefined&&d<(nearby.get(id)??Infinity))nearby.set(id,d);
+    }
+  }
+  return nearby;
+}
 function combinedLineRows(){
   const search=norm(lineQuery.trim()),n=now(),live=isLive();let output='';
   if(lineFilter!=='external'){
-    const internal=lines().filter(l=>norm(title(l)+' '+variant(l)).includes(search))
-      .sort((a,b)=>Number(lineFav.includes('int:'+b.idRota))-Number(lineFav.includes('int:'+a.idRota)));
+    const groups=new Map();
+    for(const l of lines()){
+      if(!norm(title(l)+' '+l.linha+' '+variant(l)).includes(search))continue;
+      if(!groups.has(l.linha))groups.set(l.linha,[]);
+      groups.get(l.linha).push(l);
+    }
     output+='<section class="internal-transport-group" aria-label="Linhas internas"><h3 class="bus-line-group">Internos</h3>'+catBar()+banner();
-    output+=internal.map(l=>{
-      const hs=l.horarios.map(hm).sort((a,b)=>a-b),next=live?hs.find(x=>x>=n):hs[0];
-      const row='<button class="row" style="--c:'+l.corHex+'" data-line="'+esc(l.idRota)+'"><span class="num" style="background:'+l.corHex+'">'+
-        esc(l.linha)+'</span><span class="info"><b>'+esc(title(l))+'</b><small>'+esc(variant(l))+
-        '</small></span><span class="eta"><b>'+(next===undefined?'—':fm(next))+'</b><small>'+
-        (next===undefined?'sem saídas':live?'próxima saída':'primeira saída')+'</small></span></button>';
-      return starRow(row,'int:'+l.idRota,lineFav.includes('int:'+l.idRota),title(l),'fav-list-line');
+    output+=[...groups.entries()].sort((a,b)=>a[0]-b[0]).map(([number,variants])=>{
+      const key=cat+':'+number,expanded=!!search||expandedInternalFamilies.has(key);
+      const base=variants.find(l=>!variant(l))||variants[0];
+      const nextFor=l=>{const hs=l.horarios.map(hm).sort((a,b)=>a-b);return live?hs.find(x=>x>=n):hs[0]};
+      const departures=variants.map(nextFor).filter(x=>x!==undefined);
+      const next=departures.length?Math.min(...departures):undefined;
+      const info=variants.length>1?variants.length+' trajetos':'1 trajeto';
+      const family='<button type="button" class="internal-family-toggle" data-toggle-line-family="'+esc(key)+'" aria-expanded="'+expanded+'" aria-controls="family-'+esc(key)+'"><span class="num" style="background:'+base.corHex+'">'+esc(number)+'</span><span class="info"><b>'+esc(title(base))+'</b><small>'+info+'</small></span><span class="eta"><b>'+(next===undefined?'—':fm(next))+'</b><small>'+(next===undefined?'sem saídas':live?'próxima saída':'primeira saída')+'</small></span><span class="family-chevron" aria-hidden="true">›</span></button>';
+      const rows=expanded?variants.slice().sort((a,b)=>Number(lineFav.includes('int:'+b.idRota))-Number(lineFav.includes('int:'+a.idRota))).map(l=>{
+        const next=nextFor(l),label=variant(l)||'Trajeto principal';
+        const row='<button class="row" style="--c:'+l.corHex+'" data-line="'+esc(l.idRota)+'"><span class="info"><b>'+esc(label)+'</b></span><span class="eta"><b>'+(next===undefined?'—':fm(next))+'</b><small>'+(next===undefined?'sem saídas':live?'próxima saída':'primeira saída')+'</small></span></button>';
+        return starRow(row,'int:'+l.idRota,lineFav.includes('int:'+l.idRota),title(l)+' — '+label,'fav-list-line');
+      }).join(''):'';
+      return '<div class="internal-line-family">'+family+'<div id="family-'+esc(key)+'" class="internal-family-variants"'+(expanded?'':' hidden')+'>'+rows+'</div></div>';
     }).join('')||'<p class="bus-line-hint">Nenhuma linha interna corresponde à busca.</p>';
     output+='</section>';
   }
   if(lineFilter!=='internal'){
     output+='<h3 class="bus-line-group">Municipais</h3>';
     if(externalState==='ready'){
-      const result=externalRoutes.filter(r=>norm(r.code+' '+r.name).includes(search))
-        .sort((a,b)=>Number(lineFav.includes('ext:'+b.code))-Number(lineFav.includes('ext:'+a.code)));
-      const visible=externalExpanded||search?result:result.slice(0,40);
-      output+=visible.map(r=>starRow('<button class="row bus-line-external" data-externo-code="'+esc(r.code)+
-        '" aria-label="Abrir linha municipal '+esc(r.code)+'"><span class="bus-code">'+esc(r.code)+'</span>'+
-        '<span class="info"><b>'+esc(r.name)+'</b></span>'+
-        '<span aria-hidden="true">›</span></button>','ext:'+r.code,lineFav.includes('ext:'+r.code),
-        'linha '+r.code,'fav-list-line')).join('')||
-        '<p class="bus-line-hint">Nenhuma linha municipal corresponde à busca.</p>';
-      if(!externalExpanded&&!search&&result.length>40)
-        output+='<button class="bus-line-more" data-external-more>Ver mais linhas</button>';
+      const nearby=nearbyMunicipalLines();
+      if(!search&&!nearby){
+        output+='<p class="bus-line-hint" role="status">'+(externalMapInflight?'Carregando linhas próximas…':'Não foi possível identificar linhas próximas.')+'</p>';
+        if(!externalMapInflight)output+='<button class="bus-line-more" data-external-retry>Tentar novamente</button>';
+      }else{
+        const result=externalRoutes.filter(r=>search?norm(r.code+' '+r.name).includes(search):nearby.has(String(r.id)))
+          .sort((a,b)=>search?(Number(lineFav.includes('ext:'+b.code))-Number(lineFav.includes('ext:'+a.code))||a.code.localeCompare(b.code,'pt-BR',{numeric:true})):(nearby.get(String(a.id))-nearby.get(String(b.id))||a.code.localeCompare(b.code,'pt-BR',{numeric:true})));
+        output+=result.map(r=>{
+          const d=nearby?.get(String(r.id));
+          return starRow('<button class="row bus-line-external" data-externo-code="'+esc(r.code)+'" aria-label="Abrir linha municipal '+esc(r.code)+'"><span class="bus-code">'+esc(r.code)+'</span><span class="info"><b>'+esc(r.name)+'</b>'+(d===undefined?'':'<small>Parada a '+esc(fmD(d))+(userCoords?'':' do centro do mapa')+'</small>')+'</span><span aria-hidden="true">›</span></button>','ext:'+r.code,lineFav.includes('ext:'+r.code),'linha '+r.code,'fav-list-line');
+        }).join('')||'<p class="bus-line-hint">'+(search?'Nenhuma linha municipal corresponde à busca.':'Nenhuma linha municipal atende pontos próximos.')+'</p>';
+      }
+      output+='<p class="nearby-hint">'+(search?'':'Linhas com pontos a até 500 m. ')+'Busque pelo número ou nome para consultar outras linhas.</p>';
     }else{
-      output+='<p class="bus-line-hint" role="status">'+(externalState==='loading'?'Carregando linhas municipais…':
-        externalState==='expired'?'Horários municipais desatualizados.':'Linhas municipais temporariamente indisponíveis.')+'</p>';
+      output+='<p class="bus-line-hint" role="status">'+(externalState==='loading'?'Carregando linhas municipais…':externalState==='expired'?'Horários municipais desatualizados.':'Linhas municipais temporariamente indisponíveis.')+'</p>';
       if(externalState!=='loading')output+='<button class="bus-line-more" data-external-retry>Tentar novamente</button>';
     }
   }
@@ -1362,7 +1402,7 @@ function pickQuickTab(t){
   if(view.t!=='home'){hist=[];view={t:'home'};apply();}
   else render();
   setExpanded(true);
-  if(t==='linhas')void loadExternalLines();
+  if(t==='linhas')void loadMapMunicipal();
 }
 
 // O mapa é progressivo: Leaflet local, rotas e horários disponíveis sem tiles.
@@ -1453,10 +1493,10 @@ async function loadMapMunicipal(){
       if(!ss||typeof ss!=='object'||!Array.isArray(pp))throw Error('INVALID_GTFS_POINTS');
       externalStops=ss;externalPatterns=pp;
       renderTransportMap();
-      if(tab==='pontos'&&view.t==='home')render();
+      if(tab==='pontos'&&view.t==='home')render();else repaintLineList();
     }catch{externalStops=null;mapStatus('Pontos municipais temporariamente indisponíveis')}
   })();
-  try{await externalMapInflight}finally{externalMapInflight=null;if(!externalStops&&tab==='pontos'&&view.t==='home')render()}
+  try{await externalMapInflight}finally{externalMapInflight=null;if(!externalStops){if(tab==='pontos'&&view.t==='home')render();else repaintLineList();}}
 }
 async function updateGpsNearMap(marked){
   if(!map||view.t==='stop'||(!marked.length&&!activeMunicipalCode()&&view.t!=='municipal-stop')||!externalPatterns||!externalRoutes?.length||
@@ -1541,7 +1581,7 @@ function changeLineFilter(mode){
   lineFilter=mode;
   if(view.t==='home')render();
   if(focused!==null)el.querySelector('[data-line-filter-mode="'+mode+'"]')?.focus();
-  if(mode!=='internal')void loadExternalLines();
+  if(mode!=='internal')void loadMapMunicipal();
 }
 function toggleMapLayer(source){
   if(source!=='internal'&&source!=='municipal')return;
@@ -1826,8 +1866,8 @@ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     drawMunicipalTrace();
   }
   else if(d.lineFilterMode!==undefined){changeLineFilter(d.lineFilterMode);}
-  else if(d.externalMore!==undefined){externalExpanded=true;repaintLineList()}
-  else if(d.externalRetry!==undefined)void loadExternalLines(true);
+  else if(d.toggleLineFamily){const key=d.toggleLineFamily,scroll=el.scrollTop;if(expandedInternalFamilies.has(key))expandedInternalFamilies.delete(key);else expandedInternalFamilies.add(key);repaintLineList();el.scrollTop=scroll;el.querySelector('[data-toggle-line-family="'+key+'"]')?.focus({preventScroll:true})}
+  else if(d.externalRetry!==undefined){void loadExternalLines(true).then(()=>loadMapMunicipal())}
   else if(d.tab){pickQuickTab(d.tab)}
   else if(d.toggleInternalStops!==undefined){const scroll=el.scrollTop;showAllInternalStops=!showAllInternalStops;document.getElementById('list').innerHTML=stopsList();el.scrollTop=scroll;el.querySelector('[data-toggle-internal-stops]')?.focus({preventScroll:true})}
   else if(d.favStopList){fav=fav.includes(d.favStopList)?fav.filter(x=>x!==d.favStopList):
@@ -1853,7 +1893,7 @@ el.addEventListener('focusout',()=>{if(nearbyRefreshPending)setTimeout(refreshNe
 el.addEventListener('change',e=>{if(e.target.id==='internal-day'&&CATS.some(c=>c[0]===e.target.value)){const scroll=el.scrollTop;cat=e.target.value;manualCategory=true;render();el.scrollTop=scroll;el.querySelector('#internal-day')?.focus({preventScroll:true});}});
 el.addEventListener('input',e=>{
   if(e.target.id==='q'){q=e.target.value;showAllInternalStops=false;document.getElementById('list').innerHTML=stopsList()}
-  else if(e.target.id==='line-q'){lineQuery=e.target.value;externalExpanded=false;repaintLineList()}
+  else if(e.target.id==='line-q'){lineQuery=e.target.value;repaintLineList()}
 });
 window.addEventListener('message',e=>{
   if(e.origin!==window.location.origin||e.source!==window.parent)return;

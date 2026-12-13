@@ -357,6 +357,7 @@ try {
     await holiday.locator('#tab-interno').click();
     await bus.locator('#quick-linhas').click();
     await bus.locator('#internal-day').selectOption('diasUteis');
+    await bus.locator('[data-toggle-line-family="diasUteis:1"]').click();
     await bus.locator('#bus-lines-list [data-line="DU10"]').click();
     await bus.getByText('Linha sem saídas nesta escala.').waitFor();
     const catalog=JSON.parse(await fs.readFile(path.join(ROOT,'data/operacao.json'),'utf8')).transportCatalog;
@@ -600,13 +601,13 @@ try {
       assert.ok(dimensions.height>=40&&dimensions.width>=180,
         'Filtro de Linhas deve ser visível e tocável: '+JSON.stringify(dimensions));
       assert.match(await bus.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
-      assert.equal(await bus.locator('#bus-lines-list [data-line]').count()>0,true);
+      assert.equal(await bus.locator('#bus-lines-list [data-toggle-line-family]').count(),4);
       await filterInternal.click();
       assert.equal(await filterInternal.getAttribute('aria-pressed'),'true');
       assert.equal(await bus.locator('#bus-lines-list [data-externo-code]').count(),0);
       await filterMunicipal.click();
       assert.equal(await filterMunicipal.getAttribute('aria-pressed'),'true');
-      assert.equal(await bus.locator('#bus-lines-list [data-line]').count(),0);
+      assert.equal(await bus.locator('#bus-lines-list [data-toggle-line-family]').count(),0);
       assert.match(await bus.locator('#bus-lines-list .bus-line-group').first().innerText(),/Municipais/);
       await filterAll.click();
       assert.equal(await filterAll.getAttribute('aria-pressed'),'true');
@@ -753,13 +754,13 @@ try {
     await combined.route('https://tile.openstreetmap.org/**',route=>route.abort());
     await combined.route('**/externo/catalog/manifest.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:2,stops:3,stopTimeRows:5,
+      body:JSON.stringify({gtfsVersion:'synthetic-qa',routes:3,stops:4,stopTimeRows:5,
         feedStartDate:'20260101',feedEndDate:'20261231'})
     }));
     await combined.route('**/externo/catalog/routes.json',route=>route.fulfill({
       status:200,contentType:'application/json',
       body:JSON.stringify([{id:'R1',code:'101',name:'BH Centro'},
-        {id:'R2',code:'901',name:'BH Pampulha'}])
+        {id:'R2',code:'901',name:'BH Pampulha'},{id:'R3',code:'999',name:'Linha distante'}])
     }));
     // Reproduce a small official-style municipal area in the unified map.
     await combined.route('**/externo/catalog/stops.json',route=>route.fulfill({
@@ -767,12 +768,13 @@ try {
       body:JSON.stringify({
         '14784087':['Av. Campus Principal',-19.8694,-43.9672],
         '14784088':['Av. Centro',-19.8697,-43.9676],
-        '14784089':['Av. Outra Linha',-19.8692,-43.9674]
+        '14784089':['Av. Outra Linha',-19.8692,-43.9674],
+        '99999999':['Parada distante',-19.99,-43.99]
       })
     }));
     await combined.route('**/externo/catalog/patterns.json',route=>route.fulfill({
       status:200,contentType:'application/json',
-      body:JSON.stringify([{id:'p-qa',route:'R1',shape:'shape-out',headsign:'Centro',tripCount:10,stops:['14784087','14784088']},{id:'p-qa-reverse',route:'R1',shape:'shape-return',headsign:'Campus',tripCount:5,stops:['14784088','14784087']},{id:'p-other',route:'R2',stops:['14784089','14784088','14784087']}])
+      body:JSON.stringify([{id:'p-qa',route:'R1',shape:'shape-out',headsign:'Centro',tripCount:10,stops:['14784087','14784088']},{id:'p-qa-reverse',route:'R1',shape:'shape-return',headsign:'Campus',tripCount:5,stops:['14784088','14784087']},{id:'p-other',route:'R2',stops:['14784089','14784088','14784087']},{id:'p-far',route:'R3',stops:['99999999']}])
     }));
     let shapeRequests=0;
     const outward=[[-19.8694,-43.9672],[-19.86945,-43.96755],[-19.8697,-43.9676]];
@@ -854,6 +856,11 @@ try {
     await combined.setViewportSize({width:390,height:844});
     await sheet.locator('#quick-linhas').click();
     await sheet.locator('#internal-day').selectOption('diasUteis');
+    const families=sheet.locator('#bus-lines-list [data-toggle-line-family]');
+    assert.equal(await families.count(),4);
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),0);
+    await sheet.locator('[data-toggle-line-family="diasUteis:2"]').click();
+    assert.equal(await sheet.locator('#bus-lines-list [data-line]').count(),2);
     const stars=sheet.locator('#bus-lines-list [data-fav-list-line^="int:"]');
     await stars.nth(1).waitFor({state:'visible'});
     const favorite=await stars.nth(1).getAttribute('data-fav-list-line');
@@ -864,6 +871,11 @@ try {
       .getAttribute('aria-pressed'),'true');
 
     await sheet.locator('[data-externo-code="101"]').waitFor({state:'attached',timeout:15000});
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),0);
+    await sheet.locator('#line-q').fill('999');
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),1);
+    await sheet.locator('#line-q').fill('');
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),0);
     assert.match(await sheet.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
     assert.equal(await sheet.locator('input#line-q').count(),1,
       'Hub deve oferecer apenas uma busca de linha');
@@ -937,7 +949,7 @@ try {
     const internalPoints=sheet.locator('#list [data-stop]');
     const municipalPoints=sheet.locator('#list [data-ext-stop]');
     assert.equal(await internalPoints.count(),3);
-    assert.equal(await municipalPoints.count(),3,'Fixture municipal tem três pontos; exibir todos');
+    assert.equal(await municipalPoints.count(),4,'Fixture municipal tem quatro pontos; exibir todos');
     const nearestIds=await internalPoints.evaluateAll(nodes=>nodes.map(n=>n.dataset.stop));
     const internalStopStar=sheet.locator('#list [data-fav-stop-list]').nth(1);
     const stopId=await internalStopStar.getAttribute('data-fav-stop-list');

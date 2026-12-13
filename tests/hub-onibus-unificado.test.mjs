@@ -216,3 +216,13 @@ test('deploy completo exige Worker ETA QA validado antes do Firebase preview',as
     script.indexOf("& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hostingScript"));
   assert.doesNotMatch(script,/--env production|--project\s+hubufmg-prod|hosting:deploy/);
 });
+
+test('linhas agrupadas por número e municipais limitadas a pontos próximos',async()=>{
+  const html=await read('public/interno/index.html');
+  assert.match(html,/MUNICIPAL_NEAR_METERS=500/);
+  assert.match(html,/function nearbyMunicipalLines\(/);
+  assert.match(html,/nearby\.has\(String\(r\.id\)\)/);
+  assert.match(html,/data-toggle-line-family/);
+  assert.match(html,/groups\.get\(l\.linha\)\.push\(l\)/);
+  assert.match(html,/expandedInternalFamilies/);
+});
