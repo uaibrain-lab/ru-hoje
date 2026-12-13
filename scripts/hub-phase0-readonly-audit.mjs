@@ -25,9 +25,11 @@ export function auditPhaseZero(read=localRead) {
   const raffleAlert=read('.github/workflows/hub-production-raffle-alert.yml');
 
   const inlineStart=internal.indexOf('const D=');
-  const inlineEnd=internal.indexOf(';\nconst S=',inlineStart);
+  const inlineEndMatch=/;\r?\nconst S=/.exec(internal.slice(inlineStart));
+  const inlineEnd=inlineEndMatch?inlineStart+inlineEndMatch.index:-1;
   let dataset=null,backup=null;
   try {
+    if(inlineStart<0||inlineEnd<=inlineStart)throw Error('INTERNO_INLINE_MISSING');
     dataset=JSON.parse(internal.slice(inlineStart+'const D='.length,inlineEnd));
     backup=JSON.parse(read('backups/interno/rotas-paradas-horarios-2026-11-17.json'));
   } catch { /* erro reportado pelo teste, sem reparar ou inventar dados */ }
