@@ -607,7 +607,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v299-20261213-dados-operacionais';
+  const releaseKey='ruhoje:sw-refresh:hub-v300-20261213-horarios-ru';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;
