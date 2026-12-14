@@ -861,6 +861,28 @@ try {
     await sheet.locator('.gps-bus-pin').first().waitFor({state:'attached',timeout:15000});
     await sheet.locator('.gps-bus-pin').nth(3).waitFor({state:'attached',timeout:15000});
     assert.equal(await sheet.locator('.gps-bus-pin').count(),4);
+    // Fixed simulated clock: freshness must use the GPS fix, not request time.
+    const marker=sheet.locator('.leaflet-marker-icon:has(.gps-bus-pin)').first();
+    await marker.dispatchEvent('mouseover');
+    const tip=sheet.locator('.leaflet-tooltip').filter({hasText:'Ônibus municipal'});
+    await tip.getByText(/Atualizado agora/).waitFor();
+    const gpsBeforeAge=gpsRequests.length;
+    await combined.clock.setFixedTime(new Date(fixtureTime.getTime()+17000));
+    await tip.getByText(/Atualizado há 17 s/).waitFor({timeout:4000});
+    assert.equal(gpsRequests.length,gpsBeforeAge,'Contador local não deve consultar a rede');
+    await marker.dispatchEvent('mouseout');
+    await combined.clock.setFixedTime(new Date(fixtureTime.getTime()+29000));
+    await marker.dispatchEvent('mouseover');
+    await tip.getByText(/Atualizado há 29 s/).waitFor({timeout:4000});
+    await combined.clock.setFixedTime(new Date(fixtureTime.getTime()+121000));
+    await sheet.locator('.gps-bus-pin').first().waitFor({state:'detached',timeout:4000});
+    assert.equal(await sheet.locator('.gps-bus-pin').count(),0,'Posição vencida deve desaparecer sem nova consulta');
+    await combined.clock.setFixedTime(fixtureTime);
+    // Re-enter the tab with a new fix; the visible map should recover immediately.
+    await combined.locator('#interno-frame').evaluate(frame=>
+      frame.contentWindow.postMessage({type:'bandeco:interno:shown'},location.origin));
+    await sheet.locator('.gps-bus-pin').nth(3).waitFor({state:'attached',timeout:15000});
+
     assert.equal(shapeRequests,0,'Geometria não deve ser baixada no mapa geral');
     assert.equal(await sheet.locator('.route-trace-flow').count(),0);
     // Mobile compacto real: a aba deve continuar utilizável mesmo dentro do
