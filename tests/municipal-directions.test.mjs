@@ -4704,3 +4704,21 @@ test('audited 65, 4102 and 4106 circuits identify only verified legs',()=>{
     }
   }finally{if(original===undefined)delete globalThis.HubAcademicCalendar;else globalThis.HubAcademicCalendar=original;}
 });
+
+// GTFS 202612131932: campus-terminating variants; the neighborhood headsign is misleading.
+const campusTerminatingPatterns=[{"pattern":{"id":"aae8c6b33a077633d0db","route":"561843","shape":"68","direction":"0","headsign":"São Francisco (Atendimento A UFMG)","stops":["14792592","14789508","14789029","14785705","14786391","14787475","14788025","14792179","14793197","14791927","14792956","14785846","14792208","14784922","14787927","14784459","14792454","14791440","14790633","14787396","14792480","14792483","14785466","14792916","14791078","14787545","14785939","14785606","14787480","14788087","14785745","14785817","14791967","14787374","14790384","14790563","14790037","14786168","14786874","14788109","14786790","14784312","14792384","14791786","14791055","14786175","14788580","14785999","14791646","14789559","14787402","14784309","14793254","14784473","14792171","14785861","14791407","14785549","14787314"],"tripCount":87},"route":{"id":"561843","code":"9502","name":"São Geraldo/São Francisco Via Esplanada"},"stops":{"14792592":["Avenida Itaite 1023",-19.89674432,-43.89452717],"14787314":["Rua Professor Mario Werneck 100",-19.87321079,-43.96649981]}},{"pattern":{"id":"acc6ca3b5bac11e2a47b","route":"561853","shape":"542","direction":"0","headsign":"São Francisco (Atendimento A UFMG)","stops":["14787204","14785961","14784514","14792640","14793306","14787319","14788558","14792302","14789612","14788774","14788954","14790481","14785004","14786457","14787304","14787672","14788785","14787344","14786235","14784561","14784431","14785048","14785775","14786911","14788779","14784677","14792366","14785592","14787945","14787197","14786179","14784353","14793036","14785596","14791413","14787645","14788612","14788176","14784419","14789315","14790320","14793106","14786275","14792445","14784975","14787050","14788239","14785327","14785498","14787108","14791479","14784576","14789647","14790763","14793368","14791609","14786618","14785921","14784565","14789051","14790722","14789334","14792460","14793049","14785307","14788672","14787542","14791004","14789607","14785890","14784680","14788732","14788109","14786790","14789476","14790516","14792384","14791786","14791055","14786175","14788580","14785999","14791646","14789559","14787402","14784309","14793254","14789925","14785650","14786355"],"tripCount":65},"route":{"id":"561853","code":"9550","name":"Casa Branca/São Francisco Via Estação José Cândido"},"stops":{"14787204":["Avenida Santa Albertina 759",-19.89296474,-43.88720584],"14786355":["Avenida Reitor Mendes Pimentel 175",-19.86391674,-43.95942676]}}];
+test('9502 and 9550 point directions target UFMG only on the verified campus trips',()=>{
+  const data=JSON.parse(readFileSync(new URL('../public/data/operacao.json',import.meta.url),'utf8'));
+  const original=globalThis.HubAcademicCalendar;
+  try{
+    globalThis.HubAcademicCalendar={municipalDirectionRules:()=>data.municipalDirectionRules};
+    for(const {pattern,route,stops} of campusTerminatingPatterns){
+      const rule=data.municipalDirectionRules.find(x=>x.patternId===pattern.id);
+      assert.deepEqual(rule.stopSequence,pattern.stops);
+      for(const id of pattern.stops)assert.equal(api.directionAtStop(pattern,route,stops,id),'UFMG',id);
+      const changed={...pattern,stops:pattern.stops.map((id,i)=>i===2?'unknown':id)};
+      assert.equal(api.directionAtStop(changed,route,stops,pattern.stops[0]),'São Francisco');
+      assert.equal(api.directionAtStop({...pattern,id:'unreviewed'},route,stops,pattern.stops[0]),'São Francisco');
+    }
+  }finally{if(original===undefined)delete globalThis.HubAcademicCalendar;else globalThis.HubAcademicCalendar=original;}
+});
