@@ -925,6 +925,35 @@ try {
     assert.equal(new URL(combined.url()).searchParams.get('tipo'),'externo');
     assert.equal(await sheet.locator('.municipal-direction-list').count(),1);
     assert.equal(await sheet.locator('[data-municipal-pattern]').count(),2);
+    // Scrollbars harmonize with the sheet in both themes without disabling scrolling.
+    try {
+      for(const [colorScheme,thumb] of [['light','rgb(145, 157, 172)'],['dark','rgb(101, 115, 133)']]){
+        await combined.emulateMedia({colorScheme});
+        const scroll=await sheet.locator('.municipal-direction-list').evaluate(list=>{
+          const body=document.querySelector('#body');
+          const read=el=>{const s=getComputedStyle(el);return {width:s.scrollbarWidth,color:s.scrollbarColor,scheme:s.colorScheme}};
+          const buttons=[...list.querySelectorAll('button')],previous=buttons.map(b=>b.style.minWidth);
+          let horizontal=false;
+          try {
+            buttons.forEach(b=>b.style.minWidth='300px');
+            list.scrollLeft=100;
+            horizontal=list.scrollWidth>list.clientWidth&&list.scrollLeft>0;
+          }finally{buttons.forEach((b,i)=>b.style.minWidth=previous[i]);list.scrollLeft=0}
+          const filler=document.createElement('div');filler.style.height='1200px';body.append(filler);
+          const before=body.scrollTop;let vertical=false;
+          try{body.scrollTop=100;vertical=body.scrollHeight>body.clientHeight&&body.scrollTop>0}
+          finally{filler.remove();body.scrollTop=before}
+          return {list:read(list),body:read(body),horizontal,vertical};
+        });
+        for(const item of [scroll.list,scroll.body]){
+          assert.equal(item.width,'thin');
+          assert.equal(item.color,thumb+' rgba(0, 0, 0, 0)');
+          assert.equal(item.scheme,colorScheme);
+        }
+        assert.ok(scroll.horizontal&&scroll.vertical,'Rolagem deve continuar funcional');
+      }
+    }finally{await combined.emulateMedia({colorScheme:null});}
+
     assert.equal(await sheet.locator('[data-municipal-list]').count(),0);
     assert.equal(await sheet.locator('.interno-stop').count(),0);
     assert.deepEqual((await sheet.locator('.municipal-stop-marker').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-stop-id')))).sort(),['14784087','14784088']);
