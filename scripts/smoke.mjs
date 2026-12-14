@@ -378,7 +378,11 @@ try {
     await bus.locator('#q').fill('Parada de teste atualizada');
     await bus.getByText('Parada de teste atualizada',{exact:true}).waitFor();
     await holiday.evaluate(async()=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.notices=[{id:'notice-qa',scope:'all',start:'2026-12-14',end:'2026-12-14',text:'Aviso operacional de teste'}];x.institutionalLinks.push({id:'link-qa',kind:'about',label:'Link útil de teste',url:'https://www.ufmg.br/'});await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});});
-    await bus.getByText('Aviso operacional de teste',{exact:true}).waitFor();
+    const operationalNotice=bus.getByText('Aviso operacional de teste',{exact:true});
+    await operationalNotice.waitFor({state:'attached'});
+    assert.equal(await operationalNotice.isVisible(),false,'Avisos operacionais não devem interromper a busca');
+    await bus.locator('#q').fill('');
+    await operationalNotice.waitFor({state:'visible'});
     await holiday.locator('#tab-sobre').click();await holiday.getByRole('link',{name:'Link útil de teste'}).waitFor();
     await holiday.locator('#tab-menu').click();await holiday.locator('#ru-operational-notices').getByText('Aviso operacional de teste').waitFor();
     await holiday.evaluate(async()=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.notices=[];x.institutionalLinks=x.institutionalLinks.filter(l=>l.id!=='link-qa');await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});});
