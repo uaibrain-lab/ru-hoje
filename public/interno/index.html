@@ -438,7 +438,24 @@ i{font-style:normal;font-size:14px;font-weight:400}
 .municipal-destination small{display:block;margin-top:3px;font-size:11px;line-height:1.4;color:var(--mut);white-space:normal;overflow-wrap:anywhere}
 .municipal-arrival .municipal-time{white-space:nowrap;align-self:center}
 .municipal-time{flex:none;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
-.municipal-direction-list{display:flex;gap:7px;overflow:auto;max-width:100%;scrollbar-width:thin;margin:10px 0 15px}
+.municipal-direction-list{display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;max-width:100%;overscroll-behavior-x:contain;margin:10px 0 15px;padding:4px 3px 5px}
+/* Barras discretas, com trilho transparente e cores do painel nos dois temas.
+   Mantém arraste, roda, trackpad, toque e navegação por teclado nativos. */
+#body,.municipal-direction-list{--scroll-thumb:#919dac;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;color-scheme:light}
+@media(prefers-color-scheme:dark){
+  #body,.municipal-direction-list{--scroll-thumb:#657385;color-scheme:dark}
+}
+/* Fallback para motores WebKit sem suporte às propriedades padronizadas. */
+#body::-webkit-scrollbar,.municipal-direction-list::-webkit-scrollbar{width:6px;height:6px}
+#body::-webkit-scrollbar-track,.municipal-direction-list::-webkit-scrollbar-track{background:transparent}
+#body::-webkit-scrollbar-thumb,.municipal-direction-list::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:999px}
+#body::-webkit-scrollbar-button,.municipal-direction-list::-webkit-scrollbar-button{display:none}
+#body::-webkit-scrollbar-corner,.municipal-direction-list::-webkit-scrollbar-corner{background:transparent}
+@media(forced-colors:active){
+  #body,.municipal-direction-list{scrollbar-color:auto;scrollbar-width:auto}
+  #body::-webkit-scrollbar-thumb,.municipal-direction-list::-webkit-scrollbar-thumb{background:ButtonText}
+}
+
 .municipal-direction-list button{flex:none;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:8px 12px;background:var(--bg);color:var(--mut);font-size:12px}
 .municipal-direction-list button[aria-pressed="true"]{background:#7556c9;color:#fff;border-color:#7556c9}
 .municipal-stops-list{display:grid;gap:8px;margin:12px 0}
