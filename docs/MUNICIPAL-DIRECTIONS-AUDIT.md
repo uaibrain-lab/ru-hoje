@@ -53,3 +53,63 @@ Revisão manual das linhas 52, 63, 68, 8551, 64 e 67: sequência e endereços pe
 - 67, 4aaeb393d9f8f6b7a115: 54 novas associações. Santo Agostinho (via Carlos Luz): Avenida Dom Pedro I 2953 → Avenida Dom Pedro II 1421; Estação Vilarinho: Avenida Presidente Carlos Luz 172 → Avenida Dom Pedro I 2954.
 - 67, 791d35354e0c4975a0f5: 52 novas associações. Av. Dom Pedro II (via Carlos Luz): Avenida Dom Pedro I 2953 → Avenida Presidente Carlos Luz 271; Estação Vilarinho: Avenida Presidente Carlos Luz 172 → Avenida Dom Pedro I 2954.
 - 67, 1cb4a9792efaef7f5cbf: 54 novas associações. Centro (via Carlos Luz): Avenida Dom Pedro I 2953 → Avenida Dom Pedro II 1421; Estação Vilarinho: Avenida Presidente Carlos Luz 172 → Avenida Dom Pedro I 2954.
+
+## Segunda revisão de acesso ao campus Pampulha — GTFS 202612131932
+
+Sete padrões, quatro linhas, 430 associações ponto–percurso com regra contextual (não são 430 pontos físicos distintos; parte pode coincidir com evidências automáticas anteriores). As paradas repetidas e as transições centrais incertas não são rotuladas. A 506 tem nome oficial que menciona Antônio Carlos, mas nestes três padrões o trecho comprovado percorre Abrahão Caram e Carlos Luz; os rótulos indicam o corredor efetivo, não o nome da linha. Na 8550 as duas plataformas da Estação Pampulha correspondem a etapas distintas do circuito: G4 rumo ao Zoológico e F3 rumo a São Gabriel. A variante de Carnaval da 5107 preserva o qualificador e não herda um sentido nos desvios centrais. Nenhuma alteração de traçado, ETA ou horários.
+
+- 506, 6c972816255189fbef6e: 70 associações. Av. Abrahão Caram / Mineirão: Rua Flor Da Cachoeirinha 159 → Avenida Coronel Jose Dias Bicalho 135; Av. Carlos Luz: Avenida Antonio Abrahao Caram 30 → Avenida Coronel Oscar Paschoal 862; Estação Ponto São José: Avenida Presidente Carlos Luz 5355 → Avenida Presidente Tancredo Neves 88.
+- 506, 853f9d53857ab6c7d2cf: 56 associações. Av. Abrahão Caram / Mineirão: Avenida Presidente Tancredo Neves 1278 → Avenida Coronel Jose Dias Bicalho 135; Av. Carlos Luz: Avenida Antonio Abrahao Caram 30 → Avenida Coronel Oscar Paschoal 862; Estação Ponto São José: Avenida Presidente Carlos Luz 5355 → Avenida Presidente Tancredo Neves 657.
+- 506, 51beaa3ee4bcf08aa570: 65 associações. Av. Abrahão Caram / Mineirão: Avenida Presidente Tancredo Neves 1278 → Avenida Coronel Jose Dias Bicalho 135; Av. Carlos Luz: Avenida Antonio Abrahao Caram 30 → Avenida Coronel Oscar Paschoal 862; Estação Ponto São José: Avenida Presidente Carlos Luz 5355 → Avenida Presidente Tancredo Neves 657.
+- 3301B, 65b643c06fd0f9ae69e1: 77 associações. Centro (via Carlos Luz): Avenida Altamiro Avelino Soares 801 → Avenida Dom Pedro II 281; Castelo: Avenida Dom Pedro II 1520 → Rua Castelo De Windsor 498.
+- 3301B, 4f08935372a1813d3875: 75 associações. Centro (via Carlos Luz): Avenida Altamiro Avelino Soares 801 → Avenida Dom Pedro II 281; Castelo: Avenida Dom Pedro II 1520 → Rua Castelo De Windsor 498.
+- 5107, eb77e61ce1b4cdcff143: 21 associações. Savassi (via Antônio Carlos): Avenida Presidente Antonio Carlos 8405 → Avenida Presidente Antonio Carlos 581; Estação Pampulha: Avenida Presidente Antonio Carlos 582 → Avenida Presidente Antonio Carlos 8406.
+- 8550, 0757e347a8012b28ff89: 66 associações. Estação Pampulha: Avenida Cristiano Machado, 8200 → Avenida Dom Pedro I 703; Zoológico: Estação Pampulha - Plataforma G4 → Avenida Otacilio Negrao De Lima 7069; Estação Pampulha: Avenida Otacilio Negrao De Lima 7428 → Avenida Presidente Antonio Carlos 8100; Estação São Gabriel: Estação Pampulha - Plataforma F3 → Avenida Cristiano Machado 8721.
+
+## Terceira revisão de acesso ao campus Pampulha — GTFS 202612131932
+
+503 e 504 percorrem corredores opostos, com a Estação São Gabriel no meio do percurso, e não devem receber o mesmo sentido em toda a volta. As duas variantes curtas da 5104 retornam na região da Praça da Liberdade, sem chegar ao terminal do Cruzeiro; uma retorna ao Universitário, a outra a Suzana. A 5401 Madrugão 67f5fb6b9615412b85dd fecha em outro ponto da Avenida Trinta e Um de Março (133 → 229): é uma viagem de ida e volta, apesar de não ter IDs de origem e fim iguais. O classificador reconhece a regra revisada com múltiplos destinos, não assume o headsign para as duas pernas, e mantém rótulo genérico em trechos sem evidência ou sequência modificada. Não se alteram traçado, horários, ETA ou permissões de embarque.
+
+- 503, 946e4116e079a5c00a76: 60 associações. Santa Rosa (via Abrahão Caram): Rua Professor Jose Vieira De Mendonca 4 → Avenida Presidente Antonio Carlos 7580; Estação São Gabriel: Avenida Santa Rosa 301 → Avenida Cristiano Machado 8033; Av. Américo Vespúcio (via Bernardo de Vasconcelos): Estação São Gabriel → Avenida Americo Vespucio 2884; Av. Carlos Luz / UFMG: Avenida Presidente Carlos Luz 1200 → Rua Professor Jose Vieira De Mendonca 3.
+- 504, bbaef2d2e7b98463639d: 73 associações. Av. Américo Vespúcio: Rua Professor Jose Vieira De Mendonca 3 → Avenida Americo Vespucio 365; Estação São Gabriel: Avenida Bernardo De Vasconcelos 210 → Avenida Cristiano Machado 5550; Santa Rosa: Estação São Gabriel → Pca Bagatelle 42; Av. Abrahão Caram / UFMG: Avenida Santa Rosa 156 → Rua Professor Jose Vieira De Mendonca 815.
+- 5104, 0d82ef48ad934cdb6546: 71 associações. Praça da Liberdade (via Antônio Carlos): Avenida Suzana 783 → Avenida Joao Pinheiro 450; Suzana: Avenida Joao Pinheiro 547 → Avenida Suzana 510.
+- 5104, b59efa0b817fa60ddb12: 46 associações. Praça da Liberdade (via Antônio Carlos): Rua Goncalves Ferreira 190 → Avenida Joao Pinheiro 450; Universitário: Avenida Joao Pinheiro 547 → Rua Flor De Ameixeira 15.
+- 5401, 055f1c3f326e4d26c9ab: 118 associações. Dom Cabral: Avenida Otacilio Negrao De Lima 2210 → Avenida Trinta E Um De Marco 377; São Luiz: Rua Imbiaca 416 → Ala Das Palmeiras 320.
+- 5401, bba8e0ae8d1fcff79e1d: 116 associações. São Luiz: Rua Imbiaca 416 → Ala Das Palmeiras 320; Dom Cabral: Avenida Otacilio Negrao De Lima 2210 → Avenida Trinta E Um De Marco 377.
+- 5401, c690af33149841ec26b8: 102 associações. Dom Cabral: Avenida Otacilio Negrao De Lima 2210 → Avenida Trinta E Um De Marco 377; São Luiz: Rua Imbiaca 416 → Ala Das Palmeiras 320.
+- 5401, 67f5fb6b9615412b85dd: 122 associações. São Luiz: Rua Imbiaca 416 → Ala Das Palmeiras 320; Dom Cabral: Avenida Otacilio Negrao De Lima 2210 → Avenida Trinta E Um De Marco 377.
+
+## Quarta revisão — corredores Carlos Luz, Anel e Hospitais (GTFS 202612131932)
+
+Sete linhas, 13 padrões. As variantes 3302A e 3302B com passagem pelos Hospitais não são confundidas com as variantes regulares que retornam no Centro. A 3302A de retorno na Newton Paiva não chega ao Centro; a variante de partida da Rua Petrópolis passa pelos Hospitais e termina em Nova Pampulha, não devendo ser apresentada como unidirecional. Na 8151, a Estação São Gabriel é o marco de retorno a BH Shopping. A S70 distingue Shopping Del Rey de Conjunto Felicidade; a S84 distingue Floresta de São Gabriel. Pontos de inversão incertos e paradas repetidas permanecem sem sentido presumido.
+
+Comparação do algoritmo real nos 1.149 padrões e 326 linhas: 1067 associações antes sem sentido, 50 corrigidas, 5 suprimidas, 0 alterações fora dos padrões revisados; 0 rótulos vazios e 0 duplicados. 1213 verificações direcionadas executadas sobre o código nesta revisão. As regras são vinculadas à sequência exata do GTFS.
+
+- 3301A, 404ddb203bf20c6e7d41: 80 associações. Centro / Hospitais: Rua Julita Nogueira Soares 430 → Rua Goias 272; Santa Terezinha: Avenida Augusto De Lima 138 → Rua Joao Evangelista 301.
+- 3302A, ccd6c58dabc2a6261cdb: 83 associações. Centro / Hospitais: Rua Um 603 → Rua Goias 272; Nova Pampulha: Rua Bonfim 38 → Rua Um 620.
+- 3302A, a20a5af20ddf9cd81b78: 86 associações. Centro / Hospitais: Rua Petropolis 271 → Rua Goias 272; Nova Pampulha: Rua Bonfim 38 → Rua Um 620.
+- 3302A, 8efba41198760c7187e2: 72 associações. Centro: Rua Um 603 → Avenida Dom Pedro II 281; Nova Pampulha: Avenida Dom Pedro II 1520 → Rua Um 620.
+- 3302A, bf6a9fddbd08ccdcd74b: 61 associações. Newton Paiva (via Carlos Luz): Rua Um 603 → Avenida Presidente Carlos Luz 851; Nova Pampulha: Avenida Presidente Carlos Luz 1200 → Rua Um 620.
+- 3302A, 57621937daeb69112548: 84 associações. Centro / Hospitais: Rua Um 603 → Rua Goias 272; Nova Pampulha: Rua Bonfim 38 → Rua Um 620.
+- 3302B, 65019460024b0b827c5e: 111 associações. Centro / Hospitais: Rua Fatima 63 → Avenida Dos Andradas 914; Trevo: Rua Bonfim 38 → Rua Fatima 70.
+- 3302B, 041a93f6010a15e15a79: 102 associações. Centro: Rua Fatima 63 → Avenida Dom Pedro II 281; Trevo: Avenida Dom Pedro II 1520 → Rua Fatima 70.
+- 3302B, 550d6d6d1c7121630100: 115 associações. Centro / Hospitais: Rua Fatima 63 → Avenida Afonso Pena 1781; Trevo: Rua Bonfim 38 → Rua Fatima 70.
+- 3302D, 52d680b543c0af32527b: 109 associações. Centro: Rua Marciano Jose De Souza 260 → Avenida Dom Pedro II 281; Braúnas: Avenida Dom Pedro II 1520 → Rua Jose Aldair 80.
+- 8151, 84afafe3b0697daa44c3: 88 associações. Estação São Gabriel: Rod Br Trezentos E Cinquenta E Seis 7500 → Avenida Cristiano Machado 5550; BH Shopping: Estação São Gabriel → Rua Maria Luiza Santiago 200.
+- S70, d10ad55954c7032d984b: 97 associações. Shopping Del Rey: Rua Joaquim Alves Pereira 201 → Rua Renato Nascimento 570; Conjunto Felicidade: Avenida Americo Vespucio 2885 → Rua Jeronimo Firmino Martins 131.
+- S84, cd8f911b0e6858aa9e70: 99 associações. Floresta: Rua Mombaca 201 → Rua Plombagina 181; São Gabriel: Rua Ponte Nova 709 → Rua Potengi 68.
+
+## Quinta revisão — circuitos remanescentes próximos ao campus (GTFS 202612131932)
+
+Cinco linhas, sete padrões. O recorte exploratório considera dois ou mais pontos dentro de latitude -19.885 a -19.86 e longitude -43.98 a -43.94; inclui circuitos fechados e terminações a menos de 500 m da origem. Este recorte não equivale a uma cobertura de toda a UFMG. A 8101 curta vai ao Centro, não ao Alto Santa Lúcia. A 6350 curta retorna pela Av. Dom Pedro II, não alcança Barreiro; distingue as plataformas G3 e F2 da Estação Pampulha. A S54 percorre Castelo e Padre Eustáquio em ordens opostas. As duas variantes 8106 têm um salto de encerramento entre regiões distantes no GTFS; só são rotulados os trechos com sequência contínua comprovada e não é inferido um retorno por esse salto. A S10 recebe rótulos do corredor efetivo.
+
+Comparação integral: 397 associações antes sem sentido, 15 corrigidas, 0 suprimidas, 0 alterações fora dos padrões revisados; 0 rótulos vazios, 0 duplicados; 433 verificações direcionadas executadas. Não são modificadas geometrias ou previsões.
+
+- 8101, 5837655227bd600b15f3: 30 associações. Centro (via Antônio Carlos): Rua Glaura 283 → Avenida Presidente Antonio Carlos 581; Santa Cruz: Avenida Presidente Antonio Carlos 582 → Rua Aroeira 951. Distância aproximada entre penúltima e última parada: 0.17 km.
+- 6350, ee25c184a9e467fb15e6: 46 associações. Estação Pampulha: Avenida Dom Pedro I 2953 → Avenida Dom Pedro I 703; Av. Dom Pedro II (via Anel Rodoviário): Estação Pampulha - Plataforma G3 → Rod Anel Rodoviario Celso Mello Azevedo 13549; Estação Pampulha: Rod Anel Rodoviario Celso Mello Azevedo 13530 → Avenida Presidente Antonio Carlos 8406; Estação Vilarinho: Estação Pampulha - Plataforma F2 → Avenida Dom Pedro I 2954. Distância aproximada entre penúltima e última parada: 0.62 km.
+- S10, cce702fe8e46cc386eea: 68 associações. BH Shopping (via Anel Rodoviário): Rua Major Delfino De Paula 1810 → Rod Anel Rodoviario Celso Mello Azevedo 39; São Francisco: Rod Anel Rodoviario Celso Mello Azevedo 336 → Rua Major Delfino De Paula 1200. Distância aproximada entre penúltima e última parada: 0.19 km.
+- 8106, 33008ceb9f4cb6bb201b: 61 associações. Santa Cruz: Rod Br Trezentos E Cinquenta E Seis 3049 → Rua Padre Agostinho 116. Distância aproximada entre penúltima e última parada: 10.27 km.
+- 8106, 4beff29ff5f3a4060d66: 68 associações. BH Shopping (via Belvedere): Rua Paulo Timoteo Nascimento 1089 → Rua Maria Luiza Santiago 200. Distância aproximada entre penúltima e última parada: 10.27 km.
+- S54, e66aa31e415d326bbaed: 70 associações. Shopping Del Rey (via Castelo): Avenida Avai 80 → Avenida Presidente Carlos Luz 3003; Dom Bosco (via Padre Eustáquio): Rua Padre Eustaquio 1286 → Avenida Brigadeiro Eduardo Gomes 126. Distância aproximada entre penúltima e última parada: 0.08 km.
+- S54, b93523439d594607a0e9: 76 associações. Shopping Del Rey (via Padre Eustáquio): Avenida Brigadeiro Eduardo Gomes 620 → Rua Renato Nascimento 662; Dom Bosco (via Castelo): Avenida Presidente Carlos Luz 2800 → Avenida Brigadeiro Eduardo Gomes 126. Distância aproximada entre penúltima e última parada: 0.08 km.
+
