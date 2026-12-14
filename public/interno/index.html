@@ -475,7 +475,7 @@ i{font-style:normal;font-size:14px;font-weight:400}
 .bus-line-tools .bus-line-filters .filter-option[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .bus-line-tools .bus-line-filters .filter-option:focus-visible{outline:3px solid #2e90fa;outline-offset:2px}
 #sheet.lines-mode .bus-line-tools{position:sticky;top:-8px;z-index:4;background:var(--bg);padding:8px 0 10px}
-#body.transport-search .bus-line-filters,#body.transport-search>.transport-browse-notices{display:none}
+#body.transport-search .bus-line-filters,#body.transport-search>.transport-browse-notices,#sheet.transport-search-active>.service-alert-notification{display:none}
 #sheet.lines-mode #body.transport-search .bus-line-tools{margin-bottom:4px;padding-bottom:5px}
 .transport-browse-notices:empty{display:none}
 .map-legend-symbol--internal{width:13px;height:13px;border:3px solid #334155;background:#fff}
@@ -718,7 +718,9 @@ const municipalDay=()=>{
   return z.year+z.month+z.day;
 };
 function syncTransportSearch(){
-  el.classList.toggle('transport-search',view.t==='home'&&!!(tab==='linhas'?lineQuery:q).trim());
+  const active=view.t==='home'&&!!(tab==='linhas'?lineQuery:q).trim();
+  el.classList.toggle('transport-search',active);
+  sh.classList.toggle('transport-search-active',active);
 }
 function repaintLineList(){
   if(tab!=='linhas'||view.t!=='home')return;
@@ -1341,6 +1343,11 @@ function refreshNearbyList(){
   nearbyRefreshPending=false;
   const scroll=el.scrollTop;list.innerHTML=tab==='linhas'?combinedLineRows():stopsList();el.scrollTop=scroll;
 }
+function repaintPointList(){
+  if(tab!=='pontos'||view.t!=='home')return;
+  const list=document.getElementById('list');
+  if(list){syncTransportSearch();list.innerHTML=stopsList()}
+}
 function stopsList(){
   const term=norm(q.trim()),origin=nearbyReference();
   const distance=coords=>hav(...origin,...coords);
@@ -1465,6 +1472,10 @@ function operationalTransportNotices(){return globalThis.HubAcademicCalendar.not
 function home(){return `${tab==='pontos'?`<label class="srch">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}<input id="q" type="search" placeholder="Buscar ponto" aria-label="Buscar ponto pelo nome" value="${esc(q)}"></label><div id="list">${stopsList()}</div>`:linesList()}`}
 
 function render(){
+  // Catalog and calendar refreshes must not interrupt a search in progress.
+  const focused=document.activeElement;
+  const searchFocus=view.t==='home'&&focused?.id===(tab==='linhas'?'line-q':'q');
+  const selection=searchFocus?[focused.selectionStart,focused.selectionEnd,focused.selectionDirection]:null;
   if(serviceAlertNotice.dataset.context&&
      serviceAlertNotice.dataset.context!==currentMunicipalAlertContext())
      hideServiceAlertNotice();
@@ -1474,6 +1485,13 @@ function render(){
     view.t==='municipal-line'?municipalLineView(view.code):nearView());
   syncTransportSearch();
   el.scrollTop=0;
+  if(searchFocus){
+    const input=el.querySelector(tab==='linhas'?'#line-q':'#q');
+    if(input){
+      input.focus({preventScroll:true});
+      if(selection[0]!==null)input.setSelectionRange(...selection);
+    }
+  }
   if(municipalPointContext())void populateMunicipalStop(municipalPointId());
   if(view.t==='municipal-line')void populateMunicipalAlerts();
 }
@@ -1603,10 +1621,10 @@ async function loadMapMunicipal(){
       if(!ss||typeof ss!=='object'||!Array.isArray(pp))throw Error('INVALID_GTFS_POINTS');
       externalStops=ss;externalPatterns=pp;
       renderTransportMap();
-      if(tab==='pontos'&&view.t==='home')render();else repaintLineList();
+      if(tab==='pontos'&&view.t==='home')repaintPointList();else repaintLineList();
     }catch{externalStops=null;mapStatus('Pontos municipais temporariamente indisponíveis')}
   })();
-  try{await externalMapInflight}finally{externalMapInflight=null;if(!externalStops){if(tab==='pontos'&&view.t==='home')render();else repaintLineList();}}
+  try{await externalMapInflight}finally{externalMapInflight=null;if(!externalStops){if(tab==='pontos'&&view.t==='home')repaintPointList();else repaintLineList();}}
 }
 // The age belongs to the original GPS fix, never to the HTTP request or marker creation.
 const gpsFixes=new WeakMap();
