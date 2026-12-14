@@ -113,3 +113,19 @@ Comparação integral: 397 associações antes sem sentido, 15 corrigidas, 0 sup
 - S54, e66aa31e415d326bbaed: 70 associações. Shopping Del Rey (via Castelo): Avenida Avai 80 → Avenida Presidente Carlos Luz 3003; Dom Bosco (via Padre Eustáquio): Rua Padre Eustaquio 1286 → Avenida Brigadeiro Eduardo Gomes 126. Distância aproximada entre penúltima e última parada: 0.08 km.
 - S54, b93523439d594607a0e9: 76 associações. Shopping Del Rey (via Padre Eustáquio): Avenida Brigadeiro Eduardo Gomes 620 → Rua Renato Nascimento 662; Dom Bosco (via Castelo): Avenida Presidente Carlos Luz 2800 → Avenida Brigadeiro Eduardo Gomes 126. Distância aproximada entre penúltima e última parada: 0.08 km.
 
+## Sexta revisão — integração entre estações (GTFS 202612131932)
+
+Onze padrões, sete linhas. Critério de alta evidência: a parada imediatamente seguinte ao trecho cadastrado é uma estação de integração explicitamente identificada no catálogo; a sequência completa e os endereços foram conferidos. Não se infere o ponto de retorno de trechos intermediários que não têm evidência suficiente. A 8550 de retorno na Pampulha não segue ao Zoológico. Nas 342, 5350 e 6150, somente os trechos de aproximação comprovada a estações são cadastrados nesta rodada. Paradas repetidas e pontos de inversão ficam sem nova atribuição. Comparação integral: 400 novas associações, 0 perdas, 0 mudanças de sentidos anteriores, 0 alterações fora dos padrões revisados; 488 verificações específicas aprovadas.
+
+- 341, 3eb96a40743bc35767b6: 96 associações. Estação Diamante: Avenida Sinfronio Brochado 773 → Rua Jose De Oliveira 465; Estação Barreiro: Avenida Joao Rolla Filho 400 → Avenida Afonso Vaz De Melo 250.
+- 314, fee41ab0c7f1480f0a9b: 50 associações. Estação Barreiro: Rua Jose Dos Santos Lage 411 → Avenida Afonso Vaz De Melo 250; Estação Diamante: Avenida Sinfronio Brochado 773 → Avenida Waldyr Soeiro Emrich 340.
+- 314, df15465d9642c0f0ad6e: 41 associações. Estação Barreiro: Rua Francisco Duarte Mendonca 2033 → Avenida Afonso Vaz De Melo 250; Estação Diamante: Avenida Sinfronio Brochado 773 → Avenida Waldyr Soeiro Emrich 340.
+- 3350, 830534ae3e9df800c959: 31 associações. Estação Diamante: Avenida Sinfronio Brochado 773 → Avenida Waldyr Soeiro Emrich 340; Estação Barreiro: Est Do Jatoba 14 → Avenida Afonso Vaz De Melo 250.
+- 8550, 903941c016a9afae9357: 43 associações. Estação Pampulha: Avenida Cristiano Machado, 8200 → Avenida Dom Pedro I 703; Estação São Gabriel: Avenida Dom Pedro I 704 → Avenida Cristiano Machado 8721.
+- 5350, ec78c23b7a0309330850: 22 associações. Estação Barreiro: Avenida Waldyr Soeiro Emrich 300 → Avenida Afonso Vaz De Melo 140; Estação Diamante: Avenida Olinto Meireles 592 → Avenida Waldyr Soeiro Emrich 340.
+- 6150, 7aaf3f67feb4187ff4cb: 34 associações. Estação São Gabriel: Avenida Vilarinho 2801 → Avenida Cristiano Machado 8721; Estação Venda Nova: Avenida Cristiano Machado, 8200 → Avenida Vilarinho 2804.
+- 6150, 27771349845db07dbcb1: 34 associações. Estação Vilarinho: Avenida Vilarinho 2801 → Avenida Vilarinho 677; Estação São Gabriel: Avenida Cristiano Machado, 11333 → Avenida Cristiano Machado 8721; Estação Vilarinho: Avenida Cristiano Machado, 8200 → Avenida Cristiano Machado 11010; Estação Venda Nova: Avenida Vilarinho 1074 → Avenida Vilarinho 2804.
+- 342, bdbace79e498c107740c: 33 associações. Estação Diamante: Avenida Afonso Vaz De Melo 992 → Avenida Waldyr Soeiro Emrich 4644; Estação Barreiro: Avenida Waldyr Soeiro Emrich 4653 → Avenida Afonso Vaz De Melo 250.
+- 342, f16fa59eb70426e1deff: 33 associações. Estação Diamante: Avenida Afonso Vaz De Melo 992 → Avenida Waldyr Soeiro Emrich 4644; Estação Barreiro: Avenida Waldyr Soeiro Emrich 4996 → Avenida Afonso Vaz De Melo 250.
+- 342, ec084f68556274bce71b: 33 associações. Estação Diamante: Avenida Afonso Vaz De Melo 992 → Avenida Waldyr Soeiro Emrich 4644; Estação Barreiro: Avenida Waldyr Soeiro Emrich 4653 → Avenida Afonso Vaz De Melo 250.
+
