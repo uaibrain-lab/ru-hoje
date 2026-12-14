@@ -4685,3 +4685,22 @@ test('verified intermediate stations and special service routes retain exact dir
     }
   }finally{if(original===undefined)delete globalThis.HubAcademicCalendar;else globalThis.HubAcademicCalendar=original;}
 });
+
+test('audited 65, 4102 and 4106 circuits identify only verified legs',()=>{
+  const data=JSON.parse(readFileSync(new URL('../public/data/operacao.json',import.meta.url),'utf8'));
+  const verified=[{"pattern":{"id":"09668406e7eb8220a8ab","headsign":"Estacão Vilarinho","stops":["15328634","14788316","14787093","14784249","14789367","14786148","14790421","14788733","14793405","14790420","14786150","14789369","14784250","14787094","14788317","15328634"]},"route":{"code":"65","name":"Estação Vilarinho/Centro Via Antônio Carlos-Direta"},"stops":{"15328634":["Estação Vilarinho - Plataforma C12",-19.82147397,-43.94835858]},"ranges":[[1,7,"Centro"],[9,14,"Estação Vilarinho"]]},{"pattern":{"id":"1b4b7fc98cca7d133089","headsign":"Aparecida (Aparecida/Centro Desvio Feira Avenida Afonso Pena)","stops":["14785911","14785467","14792340","14788648","14787245","14788543","14789714","14789788","14790448","14791353","14784990","14784458","14784783","14788533","14791734","14785613","14789921","14791822","14791579","14791076","14790563","14790037","14786168","14793058","14786874","14784914","14790293","14785597","14785073","14791397","14790419","14791267","14789715","14788562","14789677","14788131","14788741","14791886","14785468","14785911"]},"route":{"code":"4102","name":"Aparecida/Serra"},"stops":{"14785911":["Rua Major Delfino De Paula 3126",-19.88513899,-43.96340174]},"ranges":[[1,18,"Centro"],[20,38,"Aparecida"]]},{"pattern":{"id":"be375f2e7e278cfd5aad","headsign":"São Cristovao","stops":["14788821","14792415","14792957","14786143","14786823","14785613","14789921","14791822","14791223","14791056","14793403","14788353","14786338","14787518","14786677","14789565","14787350","14785864","14792789","14784346","14786189","14790504","14793170","14791343","14790732","14790902","14785883","14784768","14793263","14791770","14790580","14788920","14785805","14788572","14786682","14788081","14785893","14788354","14793209","14791076","14790563","14792563","14790927","14790617","14788305","14784757","14788821"]},"route":{"code":"4106","name":"São Cristovao / Santo Antônio - Via Savassi"},"stops":{"14788821":["Rua Paranaiba 340",-19.89439184,-43.95170209]},"ranges":[[1,22,"Santo Antônio (via Savassi)"],[27,45,"São Cristóvão"]]},{"pattern":{"id":"23461a4eb3ab6a2236bb","headsign":"São Cristóvão (Carnaval)","stops":["14788821","14792415","14792957","14786143","14786823","14785613","14789921","14791822","14791223","14791890","14784429","14785763","14788909","14785674","14788248","14792660","14791500","14790684","14784346","14786189","14790504","14793170","14791343","14790732","14790902","14785883","14784768","14793263","14791770","14790580","14786621","14789150","14784155","14784579","14787552","14786993","14785074","17611494","14790563","14792563","14790927","14790617","14788305","14784757","14788821"]},"route":{"code":"4106","name":"São Cristovao / Santo Antônio - Via Savassi"},"stops":{"14788821":["Rua Paranaiba 340",-19.89439184,-43.95170209]},"ranges":[[1,21,"Santo Antônio"],[26,43,"São Cristóvão"]]}];
+  const original=globalThis.HubAcademicCalendar;
+  try{
+    globalThis.HubAcademicCalendar={municipalDirectionRules:()=>data.municipalDirectionRules};
+    for(const {pattern,route,stops,ranges} of verified){
+      const rule=data.municipalDirectionRules.find(x=>x.patternId===pattern.id);
+      assert.deepEqual(rule.stopSequence,pattern.stops);
+      for(const [i,id] of pattern.stops.entries()){
+        const expected=ranges.find(([a,b])=>i>=a&&i<=b)?.[2]??null;
+        assert.equal(api.directionAtStop(pattern,route,stops,id),expected,pattern.id+' '+id);
+      }
+      const altered={...pattern,stops:pattern.stops.map((id,i)=>i===2?'999999999':id)};
+      assert.equal(api.directionAtStop(altered,route,stops,pattern.stops[ranges[0][0]]),null);
+    }
+  }finally{if(original===undefined)delete globalThis.HubAcademicCalendar;else globalThis.HubAcademicCalendar=original;}
+});

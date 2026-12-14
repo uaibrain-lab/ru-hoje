@@ -143,3 +143,11 @@ Nove padrões de seis linhas, revisados pela sequência integral de endereços. 
 - 823, c4469e30f508113482d3: 83 associações. Estação José Cândido da Silveira: Rua Cabo Airton Braga 271 → Rua Gustavo Da Silveira 1825; Bairro Vitória: Rua Gustavo Da Silveira 1890 → Rua Cabo Airton Braga 270.
 - 3052, df64041013b8624dfaa1: 81 associações. BH Shopping (via Havaí): Avenida Waldyr Soeiro Emrich 300 → Avenida Raja Gabaglia 4800; Estação Diamante: Avenida Raja Gabaglia 4767 → Avenida Waldyr Soeiro Emrich 340.
 
+
+## Oitava revisão — corredores Antônio Carlos e D. Pedro I (GTFS 202612131932)
+
+Quatro sequências circulares, verificadas no mesmo snapshot imutável da auditoria. As 130 paradas com rótulo abaixo têm ocorrência única dentro do respectivo percurso. O ponto inicial/final repetido e os intervalos de inversão ficam sem atribuição manual.
+
+- 65, `09668406e7eb8220a8ab`: 13 paradas. Centro: Av. Dom Pedro I 2953 → Av. Paraná 302; Estação Vilarinho: Av. Dom Pedro I 704 → 2954. O circuito tem passagem pela Estação São Paulo antes da volta. [Itinerário BHTRANS](https://servicosbhtrans.pbh.gov.br/bhtrans/bhtmobile/app_itinerario3.asp?linha=65&nome=ESTACAO+VILARINHO%2FCENTRO+VIA+ANTONIO+CARLOS-DIRETA&saindo=ESTACAO+VILARINHO).
+- 4102, `1b4b7fc98cca7d133089`: 37 paradas. O desvio da feira vai ao Centro, não à Serra: Rua Santa Josefina 739 → Rua São Paulo 795; Aparecida: Av. Presidente Antônio Carlos 618 → Rua Santa Josefina 738. [Itinerário da sublinha BHTRANS](https://servicosbhtrans.pbh.gov.br/bhtrans/bhtmobile/app_itinerario4b.asp?linha=4102&nome=PRINCIPAL&nomsubl=APARECIDA%2FCENTRO+DESVIO+FEIRA+AV.AFONSO+PENA&saindo=APARECIDA).
+- 4106, `be375f2e7e278cfd5aad` (regular) e `23461a4eb3ab6a2236bb` (Carnaval): 41 e 39 paradas. Ambas passam pela Rua Coletor Celso Werneck antes do trecho de retorno pela Prudente de Morais. Só o percurso regular recebe “via Savassi”; o de Carnaval segue por Curitiba, Bias Fortes e Rua da Bahia antes da Rua Coletor Celso Werneck. [Denominação regular da PBH](https://prefeitura.pbh.gov.br/sumob/onibus/rede-de-domingo).
