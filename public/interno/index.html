@@ -1586,6 +1586,20 @@ function gpsTooltipText(info,now=Date.now()){
   return 'Ônibus municipal '+info.code+' · '+(age===null?'Posição desatualizada':
     age===0?'Atualizado agora':'Atualizado há '+age+' s')+(info.noHeading?' · direção não informada':'');
 }
+// Keep the newest valid sample per route/vehicle, irrespective of response order.
+function newestGpsSamples(records,accept){
+  const samples=new Map();
+  for(const record of records){
+    const sample=accept(record);
+    if(!sample)continue;
+    const previous=samples.get(sample.key);
+    if(!previous||sample.fix>previous.fix)samples.set(sample.key,sample);
+  }
+  return samples;
+}
+function gpsFixRegresses(current,incoming){
+  return !!current&&incoming.fix<=current.fix;
+}
 function refreshGpsAges(now=Date.now()){
   if(!busPins)return;
   let removed=false;
@@ -1648,33 +1662,65 @@ async function updateGpsNearMap(marked){
     }
     if(!visibleMunicipal()||scopeVersion!==gpsScopeVersion)return;
     gpsFailureCount=0;gpsRetryAfter=0;
-    if(busPins)busPins.clearLayers();
-    gpsCount=0;const now=Date.now(),visible=new Set(routeCodes);
-    const seen=new Set(),vehicleCoords=[];
-    for(const v of records){
+    refreshGpsAges();
+    const now=Date.now(),visible=new Set(routeCodes);
+    const vehicleCoords=[],existing=new Map();
+    const insideMap=(lat,lon)=>!!scopedCode||!!stopScope||map.getBounds().pad(.1).contains([lat,lon]);
+    for(const marker of busPins.getLayers()){
+      const info=gpsFixes.get(marker);
+      if(info?.key)existing.set(info.key,marker);
+      else busPins.removeLayer(marker);
+    }
+    const samples=newestGpsSamples(records,v=>{
       const code=String(v.routeId||''),vehicle=String(v.vehicleId||'');
       const lat=Number(v.latitude),lon=Number(v.longitude);
       const time=Date.parse(v.lastGpsFixAt||'');
-      if(!visible.has(code)||!vehicle||seen.has(code+'|'+vehicle)||
+      if(!visible.has(code)||!vehicle||
         gpsAgeSeconds(time,now)===null||
         !Number.isFinite(lat)||!Number.isFinite(lon)||
-        lat< -20.5||lat> -19.4||lon< -44.5||lon> -43.4||
-        (!scopedCode&&!stopScope&&!map.getBounds().pad(.1).contains([lat,lon])))continue;
-      seen.add(code+'|'+vehicle);gpsCount++;vehicleCoords.push([lat,lon]);
+        lat< -20.5||lat> -19.4||lon< -44.5||lon> -43.4)return null;
       const hasHeading=v.heading!==undefined&&v.heading!==null&&
         Number.isFinite(Number(v.heading));
       const angle=hasHeading?((Number(v.heading)%360)+360)%360:null;
+      return {key:code+'|'+vehicle,fix:time,code,lat,lon,angle,noHeading:angle===null};
+    });
+    for(const [key,fix] of samples){
+      const old=existing.get(key);
+      if(old&&gpsFixRegresses(gpsFixes.get(old),fix)){
+        const pos=old.getLatLng();
+        if(insideMap(pos.lat,pos.lng)){
+          existing.delete(key);
+          vehicleCoords.push([pos.lat,pos.lng]);
+        }
+        continue;
+      }
+      if(!insideMap(fix.lat,fix.lon))continue;
+      const {code,lat,lon,angle}=fix;
+      existing.delete(key);
+      vehicleCoords.push([lat,lon]);
+      if(old){
+        const previous=gpsFixes.get(old);
+        gpsFixes.set(old,fix);
+        old.setLatLng([lat,lon]);
+        if(previous.angle!==angle){
+          const shape=old.getElement()?.querySelector('.gps-bus-shape');
+          if(shape)shape.style.transform=angle===null?'':'rotate('+angle+'deg)';
+        }
+        if(old.isTooltipOpen())old.setTooltipContent(gpsTooltipText(fix));
+        continue;
+      }
       const rotate=angle===null?'':' style="transform:rotate('+angle+'deg)"';
       const html='<span class="gps-bus-pin"><span class="gps-bus-shape"'+rotate+'>'+"<svg viewBox=\"0 0 24 28\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><rect x=\"4\" y=\"2.5\" width=\"16\" height=\"23\" rx=\"4\" fill=\"#fff\"/><rect x=\"6.4\" y=\"5.3\" width=\"11.2\" height=\"7.3\" rx=\"2\" fill=\"#087d69\"/><path d=\"M7 15.3h10v4H7z\" fill=\"#b1e8d9\"/><circle cx=\"7.5\" cy=\"22\" r=\"1.5\" fill=\"#087d69\"/><circle cx=\"16.5\" cy=\"22\" r=\"1.5\" fill=\"#087d69\"/></svg>"+
         '</span><span class="gps-bus-code">'+esc(code)+'</span></span>';
       const marker=L.marker([lat,lon],{icon:L.divIcon({className:'',html,
         iconSize:[46,43],iconAnchor:[23,21]})}).addTo(busPins);
-      const fix={fix:time,code,noHeading:angle===null};
       gpsFixes.set(marker,fix);
-      marker.bindTooltip(()=>gpsTooltipText(fix));
-      marker.on('tooltipopen',()=>marker.setTooltipContent(gpsTooltipText(fix)));
+      marker.bindTooltip(()=>gpsTooltipText(gpsFixes.get(marker)));
+      marker.on('tooltipopen',()=>marker.setTooltipContent(gpsTooltipText(gpsFixes.get(marker))));
       if(stopScope&&!scopedCode)marker.on('click',()=>{if(municipalPointId()===stopScope)void openMunicipal('line',code,{stop:stopScope})});
     }
+    for(const marker of existing.values())busPins.removeLayer(marker);
+    gpsCount=busPins.getLayers().length;
     if(pointLineCode()&&!pointGpsFramed&&vehicleCoords.length){
       const p=externalStops?.[municipalPointId()];
       if(p){
