@@ -694,6 +694,14 @@ const FILTER_LABELS={all:'Todos',internal:'Internos',external:'Municipais'};
 // O filtro de Linhas é independente da visibilidade de camadas no mapa.
 
 let internalPins=null,municipalPins=null,busPins=null,gpsLast=0,gpsBusy=false,gpsCount=0;
+const GPS_GENERAL_INTERVAL_MS=45000,GPS_FOCUSED_INTERVAL_MS=30000;
+let gpsRetryAfter=0,gpsFailureCount=0;
+function gpsPollingInterval(){
+  return activeMunicipalCode()||municipalPointId()?GPS_FOCUSED_INTERVAL_MS:GPS_GENERAL_INTERVAL_MS;
+}
+function gpsPollDue(now=Date.now()){
+  return !gpsBusy&&now>=gpsRetryAfter&&(!gpsLast||now-gpsLast>=gpsPollingInterval());
+}
 let lineScope='',lineLayerVisible=true,gpsScope='',gpsScopeVersion=0,pointGpsFramed=false,userCoords=null,locationRequest=null,autoLocationStarted=false;
 
 const expandedInternalFamilies=new Set(),collapsedSearchFamilies=new Set();
@@ -1606,7 +1614,7 @@ async function updateGpsNearMap(marked){
   if(!map||view.t==='stop'||(!marked.length&&!activeMunicipalCode()&&view.t!=='municipal-stop')||!externalPatterns||!externalRoutes?.length||
      !visibleMunicipal()||gpsBusy||document.hidden||
      (window.frameElement&&!window.frameElement.getClientRects().length))return;
-  if(Date.now()-gpsLast<40000)return;
+  if(!gpsPollDue())return;
   const stopScope=municipalPointId();
   const near=new Set(stopScope?[stopScope]:marked.map(x=>String(x[0])));
   const byId=new Map(externalRoutes.map(r=>[String(r.id),r.code]));
@@ -1628,7 +1636,7 @@ async function updateGpsNearMap(marked){
     url.searchParams.set('source','GTFS_RT');
     url.searchParams.set('routes',routeCodes.join(','));
     const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw Error('WORKER_UNAVAILABLE');
+    if(!response.ok)throw Error(response.status===429?'GPS_RATE_LIMITED':'WORKER_UNAVAILABLE');
     const data=await response.json();
     if(data.available!==true||data.source!=='GTFS_RT'||!Array.isArray(data.records))
       throw Error('GPS_UNAVAILABLE');
@@ -1639,6 +1647,7 @@ async function updateGpsNearMap(marked){
       records=await vehiclePositionsForStop(stopScope,records,externalRoutes);
     }
     if(!visibleMunicipal()||scopeVersion!==gpsScopeVersion)return;
+    gpsFailureCount=0;gpsRetryAfter=0;
     if(busPins)busPins.clearLayers();
     gpsCount=0;const now=Date.now(),visible=new Set(routeCodes);
     const seen=new Set(),vehicleCoords=[];
@@ -1678,7 +1687,16 @@ async function updateGpsNearMap(marked){
     mapStatus(gpsCount?
       'GPS: '+gpsCount+' ônibus com posição recente':
       'Sem posições GPS recentes nesta área · horários por tabela');
-  }catch{if(scopeVersion===gpsScopeVersion){if(busPins)busPins.clearLayers();gpsCount=0;mapStatus('GPS temporariamente indisponível · pontos e horários acessíveis')}}
+  }catch(error){
+    // Respect the free Worker and upstream on failure; tab changes cannot bypass backoff.
+    gpsFailureCount=Math.min(4,gpsFailureCount+1);
+    const delay=Math.min(300000,30000*2**gpsFailureCount);
+    gpsRetryAfter=Date.now()+Math.max(delay,error?.message==='GPS_RATE_LIMITED'?120000:0);
+    if(scopeVersion===gpsScopeVersion){
+      if(busPins)busPins.clearLayers();gpsCount=0;
+      mapStatus('GPS temporariamente indisponível · pontos e horários acessíveis');
+    }
+  }
   finally{gpsBusy=false;if(scopeVersion!==gpsScopeVersion&&visibleMunicipal())renderTransportMap()}
 }
 function changeLineFilter(mode){
@@ -1761,7 +1779,7 @@ if(window.L){
     if(e.origin!==window.location.origin || !e.data || e.data.type!=='bandeco:interno:shown')return;
     invalidateMap();
     if(externalStops&&visibleMunicipal()){
-      // Voltou à aba Ônibus: consultar posição atual em vez de esperar 45 s.
+      // Voltou à aba Ônibus: consultar posição atual sem esperar o próximo ciclo.
       refreshGpsAges();
       requestAnimationFrame(resumeGps);
     }
@@ -2094,10 +2112,10 @@ void loadMapMunicipal();
 if(window.parent===window)void requestInitialLocation();
 setInterval(()=>{
   if(!document.hidden&&(!window.frameElement||window.frameElement.getClientRects().length)&&
-     visibleMunicipal()&&externalStops&&map){
-    gpsLast=0;renderTransportMap();
+     visibleMunicipal()&&externalStops&&map&&gpsPollDue()){
+    renderTransportMap();
   }
-},45000);
+},5000);
 // Local clock only: no extra network requests, including while a tooltip stays open.
 setInterval(()=>{if(!document.hidden)refreshGpsAges()},1000);
 window.addEventListener('pageshow',resumeGps);
