@@ -933,9 +933,28 @@ try {
     assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),0);
     await sheet.locator('#line-q').fill('999');
     assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),1);
+    assert.equal(await sheet.locator('.bus-line-filters').isVisible(),false);
+    assert.equal(await sheet.locator('#internal-day').count(),0);
+    assert.equal(await sheet.locator('#bus-lines-list .bus-line-group,#bus-lines-list .nearby-hint,#bus-lines-list .note').count(),0);
+    assert.equal(await sheet.locator('#bus-lines-list [data-toggle-line-family]').count(),0);
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code]').count(),1);
+    assert.equal(await sheet.locator('#body > .transport-browse-notices').isVisible(),false);
+    assert.equal(await sheet.locator('#line-q').evaluate(n=>n===document.activeElement),true);
+    await sheet.locator('#line-q').fill('zzzz-not-found');
+    assert.equal(await sheet.locator('#bus-lines-list').innerText(),'Nenhuma linha encontrada.');
+
     await sheet.locator('#line-q').fill('');
     assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),0);
     assert.match(await sheet.locator('#bus-lines-list .bus-line-group').first().innerText(),/Internos/);
+    assert.equal(await sheet.locator('.bus-line-filters').isVisible(),true);
+    assert.equal(await sheet.locator('#internal-day').isVisible(),true);
+    await sheet.locator('[data-line-filter-mode="internal"]').click();
+    await sheet.locator('#line-q').fill('999');
+    assert.equal(await sheet.locator('#bus-lines-list [data-externo-code="999"]').count(),1);
+    await sheet.locator('#line-q').fill('');
+    assert.equal(await sheet.locator('[data-line-filter-mode="internal"]').getAttribute('aria-pressed'),'true');
+    await sheet.locator('[data-line-filter-mode="all"]').click();
+
     assert.equal(await sheet.locator('input#line-q').count(),1,
       'Hub deve oferecer apenas uma busca de linha');
     await sheet.locator('[data-externo-code="101"]').click();
@@ -1050,6 +1069,9 @@ try {
     assert.equal(await internalPoints.count(),3);
     await sheet.locator('#q').fill('Escola de Música');
     assert.ok(await internalPoints.count()>0);
+    assert.equal(await sheet.locator('#list .bus-line-group,#list .internal-day-filter,#list .nearby-hint,#list .note').count(),0);
+    assert.equal(await municipalPoints.count(),0);
+
     await sheet.locator('#q').fill('');
     assert.equal(await internalPoints.count(),3);
     await sheet.locator('[data-ext-stop="14784087"]').click();
