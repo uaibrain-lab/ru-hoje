@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(p,'utf8');
-const ui=read('public/assets/festas.js');
+const ui=['festas.js','festas-shared.js','festas-admin.js'].map(f=>read('public/assets/'+f)).join('\n');
 const rules=read('firestore.rules');
 const executor=read('github-qa-executor/scripts/run-raffles-qa.mjs');
 const migration=read('scripts/migrate-archived-qa.mjs');

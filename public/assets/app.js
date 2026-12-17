@@ -1,6 +1,7 @@
 // OCUPA_RU_P3_CLIENT_FIX
 import {currentOpening, weeklySummary} from './hours.js';
 import {publishedCategory} from './dish-category.js';
+import {isMenuLocation} from './nav.js';
 import {isNonOperatingDay, dateChipLabel} from './date-availability.js';
 import {readLiveMenu, sourceForRu, isValidLiveEntry, validISO} from './fump-live.js';
 import {buildPrefetchPlan, canRunBackgroundFetch, recentlyChecked, PREFETCH_LIMIT_PER_DAY, PREFETCH_MIN_GAP_MS} from './fump-prefetch.js';
@@ -607,7 +608,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v301-20261217-grupos';
+  const releaseKey='ruhoje:sw-refresh:hub-v2a0f54e99b32';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;
@@ -642,8 +643,7 @@ function setupPwaUpdates() {
 }
 
 function isMenuActive(){
-  const initialTab=new URLSearchParams(window.location.search).get('aba');
-  return !$('bandeco-main')?.hidden && !['interno','onibus','festas','grupos'].includes(initialTab);
+  return !$('bandeco-main')?.hidden && isMenuLocation();
 }
 function boot() {
   initTheme();

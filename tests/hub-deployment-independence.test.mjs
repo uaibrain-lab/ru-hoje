@@ -10,7 +10,7 @@ test('Service Worker mantém Leaflet no CORE: mapa offline não depende de carre
   assert.match(core,/\/assets\/vendor\/leaflet-1\.9\.4\.js/);
   assert.match(core,/\/assets\/vendor\/leaflet-1\.9\.4\.css/);
   assert.match(sw,/await cache\.addAll\(CORE\)/);
-  assert.match(sw,/const VERSION = 'hub-v\d+-\d{8}-[a-z0-9-]+'/);
+  assert.match(sw,/const VERSION = 'hub-v[0-9a-f]{12}'/);
 });
 
 test('Hosting não publica snapshot estático obsoleto da FUMP',()=>{

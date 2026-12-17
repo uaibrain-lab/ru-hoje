@@ -13,3 +13,4 @@ diagnostics/
 
 # Chave privada de inscrições. NUNCA versionar.
 private/
+qa-results/

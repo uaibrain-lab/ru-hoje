@@ -3,13 +3,13 @@
  * Cache permanece disponível offline, mas nunca congela uma versão antiga
  * de app.js, config.js ou seus imports após um deploy.
  */
-const VERSION = 'hub-v301-20261217-grupos';
+const VERSION = 'hub-v2a0f54e99b32';
 const SHELL = [
   '/', '/index.html', '/interno', '/favicon.ico', '/config.js',
-  '/assets/app.js', '/assets/onibus.js', '/assets/municipal-schedules.js', '/assets/municipal-realtime.js', '/assets/pwa-install.js', '/assets/vendor/leaflet-1.9.4.js',
+  '/assets/app.js', '/assets/nav.js', '/assets/ui-state.js', '/assets/onibus.js', '/assets/municipal-schedules.js', '/assets/municipal-realtime.js', '/assets/pwa-install.js', '/assets/vendor/leaflet-1.9.4.js',
   '/assets/vendor/leaflet-1.9.4.css', '/assets/fump-live.js', '/assets/fump-prefetch.js',
   '/assets/fump-parse.js', '/assets/dish-category.js',
-  '/assets/date-availability.js', '/assets/academic-calendar.js', '/assets/municipal-directions.js', '/assets/municipal-catalog.js', '/assets/festas.js', '/assets/grupos.js', '/assets/grupos-core.js',
+  '/assets/date-availability.js', '/assets/academic-calendar.js', '/assets/municipal-directions.js', '/assets/municipal-catalog.js', '/assets/festas.js', '/assets/festas-shared.js', '/assets/grupos.js', '/assets/grupos-core.js',
   '/assets/festas-core.js', '/assets/festas-backend.js',
   '/assets/festas-public-key.json', '/assets/hours.js', '/assets/styles.css',
   '/assets/restaurantes/setorial-i.webp',
@@ -17,14 +17,14 @@ const SHELL = [
   '/assets/restaurantes/direito.webp',
   '/assets/restaurantes/saude.webp',
   '/assets/restaurantes/ica.webp', '/assets/icons/icon.svg',
-  '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
+  '/assets/icons/icon-96.webp', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png',
   '/assets/icons/icon-maskable-192.png',
   '/assets/icons/icon-maskable-512.png',
   '/assets/icons/apple-touch-icon.png', '/manifest.webmanifest',
   '/data/pratos-ingredientes.json', '/data/grupos.json'
 ];
 const CORE = [
-  '/', '/index.html', '/interno', '/config.js', '/assets/app.js', '/assets/onibus.js', '/assets/municipal-schedules.js', '/assets/municipal-realtime.js', '/assets/pwa-install.js',
+  '/', '/index.html', '/interno', '/config.js', '/assets/app.js', '/assets/nav.js', '/assets/ui-state.js', '/assets/onibus.js', '/assets/municipal-schedules.js', '/assets/municipal-realtime.js', '/assets/pwa-install.js',
   // Mapa offline é parte essencial: instalação só é ativada com JS/CSS Leaflet.
   '/assets/vendor/leaflet-1.9.4.js', '/assets/vendor/leaflet-1.9.4.css',
   '/assets/fump-live.js', '/assets/fump-parse.js',
