@@ -60,6 +60,7 @@ function renderChips() {
   box.replaceChildren(...options.map((categoria) => {
     const button = make('button', 'grupos-chip', categoria || 'Todos');
     button.type = 'button';
+    if (categoria) button.dataset.tone = String(toneFor(categoria));
     button.setAttribute('aria-pressed', String(categoria === state.categoria));
     button.addEventListener('click', () => {
       state.categoria = categoria;
@@ -68,23 +69,40 @@ function renderChips() {
     });
     return button;
   }));
+  updateChipFade();
+}
+
+// Degradê só nas bordas em que ainda há chips escondidos, para indicar que a fileira rola.
+function updateChipFade() {
+  const box = $('grupos-chips');
+  if (!box) return;
+  const max = box.scrollWidth - box.clientWidth;
+  box.dataset.fadeStart = String(box.scrollLeft > 4);
+  box.dataset.fadeEnd = String(max > 4 && box.scrollLeft < max - 4);
+}
+
+// Cada categoria ganha um tom (0–7) só para facilitar o escaneamento. Usa a posição na lista ordenada
+// para espalhar os tons; com mais de 8 categorias os tons se repetem.
+const TONES = 8;
+export function toneFor(categoria) {
+  const index = state.categorias.indexOf(categoria);
+  return (index < 0 ? 0 : index) % TONES;
 }
 
 function groupCard(group) {
-  const card = make('article', 'grupo-card');
-  const meta = make('div', 'grupo-meta');
-  meta.append(make('span', 'grupo-category', group.categoria));
-  const title = make('h3', 'grupo-name', group.nome);
-  card.append(meta, title);
-  if (group.descricao) card.append(make('p', 'grupo-desc', group.descricao));
-  const link = make('a', 'grupo-join');
-  link.href = group.url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer nofollow';
-  link.append(document.createTextNode('Entrar no grupo'), make('span', '', ' ↗'));
-  link.lastChild.setAttribute('aria-hidden', 'true');
-  link.setAttribute('aria-label', `Entrar no grupo ${group.nome} (abre em nova aba)`);
-  card.append(link);
+  // O cartão inteiro é o link: alvo grande no celular e sem botão repetido em cada item.
+  const card = make('a', 'grupo-card');
+  card.href = group.url;
+  card.target = '_blank';
+  card.rel = 'noopener noreferrer nofollow';
+  card.dataset.tone = String(toneFor(group.categoria));
+  card.setAttribute('aria-label', `${group.nome}, ${group.categoria} (abre o grupo em nova aba)`);
+  const body = make('span', 'grupo-body');
+  body.append(make('span', 'grupo-category', group.categoria), make('h3', 'grupo-name', group.nome));
+  if (group.descricao) body.append(make('span', 'grupo-desc', group.descricao));
+  const arrow = make('span', 'grupo-arrow', '↗');
+  arrow.setAttribute('aria-hidden', 'true');
+  card.append(body, arrow);
   return card;
 }
 
@@ -94,7 +112,7 @@ function renderList() {
   if (!state.loaded) return;
   if (!state.grupos.length) {
     status.textContent = '';
-    list.replaceChildren(uiState({title: 'Ainda não há grupos por aqui', text: 'Assim que novos grupos forem divulgados, eles aparecem nesta página.'}));
+    list.replaceChildren(uiState({icon: 'group', title: 'Ainda não há grupos por aqui', text: 'Assim que novos grupos forem divulgados, eles aparecem nesta página.'}));
     $('grupos-tools').hidden = true;
     return;
   }
@@ -102,7 +120,7 @@ function renderList() {
   const visible = filterGroups(state.grupos, { categoria: state.categoria, busca: state.busca });
   status.textContent = visible.length === 1 ? '1 grupo' : `${visible.length} grupos`;
   if (!visible.length) {
-    list.replaceChildren(uiState({title: 'Nenhum grupo encontrado', text: 'Tente outra palavra ou escolha “Todos”.'}));
+    list.replaceChildren(uiState({icon: 'search', title: 'Nenhum grupo encontrado', text: 'Tente outra palavra ou escolha “Todos”.'}));
     return;
   }
   list.replaceChildren(...visible.map(groupCard));
@@ -140,7 +158,9 @@ function init() {
     timer = setTimeout(() => { state.busca = search.value; renderList(); }, 120);
   });
   $('grupos-search-form')?.addEventListener('submit', (event) => event.preventDefault());
-  window.addEventListener('hub:grupos:activated', () => refresh());
+  window.addEventListener('hub:grupos:activated', () => { refresh(); requestAnimationFrame(updateChipFade); });
+  $('grupos-chips')?.addEventListener('scroll', updateChipFade, { passive: true });
+  window.addEventListener('resize', updateChipFade, { passive: true });
   // Link direto (?aba=grupos): a aba já nasce aberta antes deste módulo carregar.
   if (!$('grupos-page')?.hidden) refresh();
 }

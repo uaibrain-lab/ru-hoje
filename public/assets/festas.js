@@ -92,7 +92,7 @@ function renderEvents({unavailable=false}={}){
   if(!state.events.length){
     root.append(unavailable
       ?uiState({kind:'error',title:'Não foi possível carregar as festas',text:'Verifique sua conexão e tente de novo.',onRetry:()=>{void refreshEvents();}})
-      :uiState({title:'Nenhuma festa disponível',text:'Quando uma nova festa for publicada, ela aparece aqui.'}));
+      :uiState({icon:'party',title:'Nenhuma festa disponível',text:'Quando uma nova festa for publicada, ela aparece aqui.'}));
     return;
   }
   for(const e of state.events){

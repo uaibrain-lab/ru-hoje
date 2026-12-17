@@ -1144,8 +1144,7 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
 #bandeco-main .dish-trigger,
 .festas-page .festa-action,
 .grupos-page .pwa-install-manual,
-.grupos-page .grupos-chip,
-.grupos-page .grupo-join{
+.grupos-page .grupos-chip{
   transition:var(--ui-transition);
 }
 #bandeco-main .restaurant-picker:focus-visible,
@@ -1155,7 +1154,6 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
 .festas-page .festa-poster-trigger:focus-visible,
 .grupos-page .pwa-install-manual:focus-visible,
 .grupos-page .grupos-chip:focus-visible,
-.grupos-page .grupo-join:focus-visible,
 .ui-state-retry:focus-visible,
 .grupos-page .grupos-search input:focus-visible{
   outline:3px solid var(--purple);outline-offset:3px;
@@ -1233,35 +1231,60 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
   border:1px solid var(--line);background:var(--card);color:var(--muted);
   font-size:13px;font-weight:700;white-space:nowrap;touch-action:manipulation;
 }
+.grupos-chip[data-tone]::before{content:'';display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--tone);margin-right:7px;vertical-align:1px}
 .grupos-chip:hover{color:var(--purpleDark);border-color:var(--purple)}
+.grupos-chips[data-fade-end="true"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
+.grupos-chips[data-fade-start="true"]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent)}
+.grupos-chips[data-fade-start="true"][data-fade-end="true"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
 .grupos-chip[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
+.grupos-chip[aria-pressed="true"]::before{background:currentColor}
 :root[data-theme="dark"] .grupos-chip[aria-pressed="true"]{color:#1a1226}
 .grupos-status{margin:0 0 var(--ui-space-3);min-height:1.2em;font-size:12px;font-weight:700;color:var(--section-muted)}
-.grupos-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--ui-space-3)}
+.grupos-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--ui-space-2)}
 .grupos-list>.loading-shimmer,.grupos-list>.ui-state{grid-column:1/-1}
+/* Tons por categoria (0–7): só apoio visual, o texto da categoria sempre aparece. */
+.grupo-card,.grupos-chip{--tone:#6b46c9}
+[data-tone="1"]{--tone:#2563c4}
+[data-tone="2"]{--tone:#0f7a5c}
+[data-tone="3"]{--tone:#a85a00}
+[data-tone="4"]{--tone:#b8325f}
+[data-tone="5"]{--tone:#0b7285}
+[data-tone="6"]{--tone:#7a5a00}
+[data-tone="7"]{--tone:#5a5f73}
+:root[data-theme="dark"] .grupo-card,:root[data-theme="dark"] .grupos-chip{--tone:#b79cff}
+:root[data-theme="dark"] [data-tone="1"]{--tone:#7db0ff}
+:root[data-theme="dark"] [data-tone="2"]{--tone:#58d0a3}
+:root[data-theme="dark"] [data-tone="3"]{--tone:#f0b45c}
+:root[data-theme="dark"] [data-tone="4"]{--tone:#f28bb0}
+:root[data-theme="dark"] [data-tone="5"]{--tone:#59cde0}
+:root[data-theme="dark"] [data-tone="6"]{--tone:#e0c35a}
+:root[data-theme="dark"] [data-tone="7"]{--tone:#b4b9cc}
 .grupo-card{
-  display:flex;flex-direction:column;gap:var(--ui-space-2);min-width:0;
-  padding:var(--ui-space-4) var(--ui-space-4) var(--ui-space-4);
+  display:flex;align-items:center;gap:var(--ui-space-3);min-width:0;min-height:72px;
+  padding:var(--ui-space-3) var(--ui-space-4);text-decoration:none;
   background:var(--card);color:var(--ink);border:1px solid var(--line);
   border-radius:var(--ui-radius-card);box-shadow:0 3px 15px rgba(30,24,56,.035);
+  touch-action:manipulation;transition:var(--ui-transition);
 }
-.grupo-meta{display:flex;flex-wrap:wrap;gap:6px}
-.grupo-platform,.grupo-category{
-  display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:99px;
+.grupo-card:hover{border-color:var(--tone)}
+.grupo-card:active{transform:scale(.99)}
+.grupo-card:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
+.grupo-body{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;flex:1}
+.grupo-category{
+  display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:99px;
   font-size:11px;font-weight:800;letter-spacing:.01em;line-height:1;
+  background:color-mix(in srgb,var(--tone) 12%,var(--card));
+  color:color-mix(in srgb,var(--tone) 78%,var(--ink));
 }
-.grupo-platform{background:var(--purpleSoft);color:var(--purpleDark)}
-.grupo-category{background:var(--surface-subtle);color:var(--section-muted)}
-.grupo-name{margin:2px 0 var(--ui-space-2);font-size:16.5px;line-height:1.3;font-weight:780;letter-spacing:-.02em;overflow-wrap:anywhere}
-.grupo-desc{margin:0 0 var(--ui-space-2);font-size:13.5px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
-.grupo-join{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  margin-top:auto;min-height:44px;padding:0 16px;border-radius:var(--ui-radius-control);
-  background:var(--purpleSoft);color:var(--purpleDark);
-  font-size:13px;font-weight:800;text-decoration:none;touch-action:manipulation;
+.grupo-name{margin:0;font-size:16px;line-height:1.3;font-weight:780;letter-spacing:-.02em;overflow-wrap:anywhere}
+.grupo-desc{font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.grupo-arrow{
+  flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:99px;
+  background:color-mix(in srgb,var(--tone) 12%,var(--card));
+  color:color-mix(in srgb,var(--tone) 78%,var(--ink));font-size:15px;font-weight:800;
+  transition:var(--ui-transition);
 }
-.grupo-join:hover{background:var(--purple);color:#fff}
-:root[data-theme="dark"] .grupo-join:hover{color:#1a1226}
+.grupo-card:hover .grupo-arrow{background:var(--tone);color:var(--card)}
 .ui-state{
   padding:28px 22px;text-align:center;background:var(--card);
   border:1px dashed var(--line);border-radius:var(--ui-radius-card);
@@ -1310,7 +1333,7 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
   .festas-page .festa-action,
   .grupos-page .pwa-install-manual,
   .grupos-page .grupos-chip,
-  .grupos-page .grupo-join{transition:none}
+  .grupo-card,.grupo-arrow{transition:none}
 }
 
 /* Páginas curtas com rodapé no fim útil da viewport, não no meio da tela.
@@ -1333,7 +1356,6 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
 .festas-page .festa-description-details{margin-top:5px;min-width:0;font-size:12px;color:inherit}
 .festas-page .festa-description-details summary{cursor:pointer;width:fit-content;min-height:32px;align-content:center;font-weight:500;opacity:.85}
 .festas-page .festa-description-full{font-size:13px;line-height:1.5;margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
-.no-menu button.source-link{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 12px;margin:4px;min-height:44px}
 
 /* Acessibilidade: contraste AA e alvos de toque de pelo menos 44px.
    Áreas de toque maiores sem deslocar o layout (padding compensado por margem negativa). */
@@ -1354,3 +1376,40 @@ h2[tabindex="-1"]:focus{outline:none}
 .ui-state--error strong{color:var(--ink)}
 .ui-state-retry:disabled{opacity:.6;cursor:progress}
 .festas-list>.ui-state{grid-column:1/-1}
+
+/* Aviso de Grupos compacto: a sugestão de novos grupos fica recolhida. */
+.grupos-disclaimer p{margin-bottom:0}
+.grupos-suggest{margin-top:0}
+.grupos-suggest>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:750;color:var(--purpleDark);list-style:none}
+.grupos-suggest>summary::-webkit-details-marker{display:none}
+.grupos-suggest>summary::after{content:'';width:7px;height:7px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.grupos-suggest[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.grupos-suggest>p{margin:0 0 var(--ui-space-1)}
+
+/* ===== Polimento visual e de uso (celular primeiro) ===== */
+/* Os títulos de Festas e Grupos repetiam o que a navegação já mostra; ficam só para leitores de tela e foco. */
+.site-wrap .festas-section-header,.site-wrap .grupos-header{position:relative;height:0;margin-top:0;margin-bottom:0;padding:0;overflow:hidden;border:0}
+.festas-section-header h2,.grupos-header h2{
+  position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
+}
+.ui-state-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto var(--ui-space-3);border-radius:16px;background:var(--empty-bg);color:var(--purpleDark)}
+.ui-state-icon svg{width:24px;height:24px}
+:root[data-theme="dark"] .ui-state-icon{color:#d9c8ff}
+/* Estado vazio com borda tracejada mais visível no tema escuro. */
+:root[data-theme="dark"] .ui-state,:root[data-theme="dark"] .no-menu{border-color:#4d4768}
+.no-menu[data-kind="closed"] .empty-illustration{color:var(--purpleDark)}
+.no-menu[data-kind="error"] .empty-illustration{color:#a14a28}
+:root[data-theme="dark"] .no-menu[data-kind="error"] .empty-illustration{color:#f0a487}
+.date-card .daylabel{font-size:10px;letter-spacing:.01em}
+@media (max-width:850px){
+  .bandeco-tabs button:not(.sidebar-collapse){font-size:12px}
+  .identity img{width:34px;height:34px}
+  .topbar{margin-bottom:10px}
+}
+/* Desktop: conteúdo mais largo para equilibrar a página com o menu lateral e permitir 3 colunas em Grupos. */
+@media (min-width:1100px){
+  .site-wrap:not(:has(#festas-page:not([hidden]))):not(.interno-active){
+    max-width:860px;width:min(860px,calc(100vw - 292px));
+  }
+}
+.identity{min-height:44px}

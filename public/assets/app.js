@@ -1,5 +1,5 @@
 // OCUPA_RU_P3_CLIENT_FIX
-import {currentOpening, weeklySummary} from './hours.js';
+import {currentOpening, weeklySummary, closureInfo} from './hours.js';
 import {publishedCategory} from './dish-category.js';
 import {isMenuLocation} from './nav.js';
 import {isNonOperatingDay, dateChipLabel} from './date-availability.js';
@@ -489,18 +489,28 @@ function renderMealCard(mealId, payload, isFeatured, ru) {
 function renderNoMenu(ru, date, status = 'NOT_PUBLISHED') {
   const root = el('div','no-menu');
   const picture = el('div','empty-illustration');
-  picture.innerHTML = iconSVG('<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>');
   const noService=nonOperatingDayForDate(date,ru.id);
-  const offline=status==='OFFLINE';
-  const error=offline || status==='FETCH_ERROR' || status==='PARSE_ERROR';
-  root.append(picture,el('h3','',error?(offline?'Sem conexão':'Cardápio indisponível'):noService?'Sem atendimento previsto':'Cardápio ainda não divulgado'));
+  // Dia sem atendimento (férias, fim de semana) nunca é tratado como falha, mesmo que a consulta à FUMP tenha falhado.
+  const offline=!noService && status==='OFFLINE';
+  const error=!noService && (offline || status==='FETCH_ERROR' || status==='PARSE_ERROR');
+  const closure=noService?closureInfo(ru.id,date):null;
+  const ICONS={
+    closed:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+    waiting:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    error:'<circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16.2v.1"/>'
+  };
+  picture.innerHTML = iconSVG(ICONS[error?'error':noService?'closed':'waiting']);
+  root.dataset.kind=error?'error':noService?'closed':'waiting';
+  root.append(picture,el('h3','',error?(offline?'Sem conexão':'Cardápio indisponível'):closure?'RU fechado':noService?'Sem atendimento neste dia':'Cardápio ainda não divulgado'));
   root.append(el('p','',error
     ? (offline?'Conecte-se à internet para consultar o cardápio.':'Não foi possível carregar o cardápio da FUMP.')
-    : noService
-      ? 'Consulte a FUMP para possíveis exceções.'
-      : 'Consulte novamente mais tarde.'));
+    : closure
+      ? `${closure.message}${closure.resume?`. Reabertura prevista em ${closure.resume}.`:'.'}`
+      : noService
+        ? 'Consulte a FUMP para possíveis exceções.'
+        : 'Consulte novamente mais tarde.'));
   if(error&&!offline){
-    const retry=el('button','source-link','Tentar novamente');
+    const retry=el('button','ui-state-retry','Tentar novamente');
     retry.type='button';retry.addEventListener('click',async()=>{
       retry.disabled=true;
       const result=await refreshLive({force:true,ruId:ru.id,iso:date});
@@ -608,7 +618,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v2a0f54e99b32';
+  const releaseKey='ruhoje:sw-refresh:hub-v2d40bae1e3f7';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;

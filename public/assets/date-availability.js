@@ -26,8 +26,8 @@ export function isMissingMenu(data, iso, restaurantId = null) {
 
 /** Mantém o rótulo 'hoje' e acrescenta a bolinha só quando não há atendimento regular previsto. */
 export function dateChipLabel(isToday, missing) {
-  if (isToday) return missing ? 'hoje ·' : 'hoje';
-  return missing ? '·' : '';
+  if (isToday) return 'hoje';
+  return missing ? 'fechado' : '';
 }
 
 /**
