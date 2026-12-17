@@ -25,12 +25,13 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/assets/styles.css?v=hub-20261122-onibus-v2" />
+  <link rel="stylesheet" href="/assets/styles.css?v=hub-20261217-grupos" />
   <title>Hub UFMG</title>
   <script src="/config.js" defer></script>
   <script src="/assets/pwa-install.js?v=hub-20261117-menu-compact" defer></script>
-  <script src="/assets/app.js?v=hub-v300-20261213-horarios-ru" type="module"></script>
-  <script src="/assets/festas.js?v=hub-20261122-onibus-v2" type="module"></script>
+  <script src="/assets/app.js?v=hub-v301-20261217-grupos" type="module"></script>
+  <script src="/assets/festas.js?v=hub-20261217-grupos" type="module"></script>
+  <script src="/assets/grupos.js?v=hub-20261217-grupos" type="module"></script>
 </head>
 <body>
   <div class="site-wrap">
@@ -53,8 +54,8 @@
       <button type="button" id="tab-festas" aria-current="false" aria-controls="festas-page">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 3.2-10L14 17l-10 3ZM14.5 3l.5 2m5 3-2 .4M7 4l.6 2M19 15l2 .5M13 8l3-3M4 8l-2 1"/><path d="m7 10 7 7"/></svg><span>Festas</span>
       </button>
-      <button type="button" id="tab-sobre" aria-current="false" aria-controls="sobre-page">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Sobre</span>
+      <button type="button" id="tab-grupos" aria-current="false" aria-controls="grupos-page">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.2a3.8 3.8 0 0 0-3.8-3.8H7.8A3.8 3.8 0 0 0 4 18.8V20"/><circle cx="10" cy="8" r="3.4"/><path d="M20 20v-1.2a3.8 3.8 0 0 0-2.8-3.67M15.2 4.7a3.4 3.4 0 0 1 0 6.6"/></svg><span>Grupos</span>
       </button>
       <div class="sidebar-footer" aria-hidden="true">CATM · UFMG</div>
     </nav>
@@ -104,28 +105,23 @@
       <div id="festas-list" class="festas-list"><p class="festas-empty">Carregando festas…</p></div>
     </section>
 
-    <section id="sobre-page" class="sobre-page" aria-labelledby="sobre-heading" hidden>
-      <div class="sobre-header">
-        <h2 id="sobre-heading">Sobre o CATM</h2>
-        <p class="sobre-lead">Cultura, lazer e uma universidade aberta à comunidade.</p>
+    <section id="grupos-page" class="grupos-page" aria-labelledby="grupos-heading" hidden>
+      <header class="grupos-header">
+        <h2 id="grupos-heading">Grupos</h2>
+        <p class="grupos-lead">Encontre grupos de estudantes da UFMG: vida no campus, moradia, caronas, oportunidades e mais.</p>
+      </header>
+      <aside class="menu-disclaimer grupos-disclaimer" role="note" aria-label="Aviso importante sobre os grupos"><span class="disclaimer-icon" aria-hidden="true">i</span><p><strong>Atenção:</strong> os grupos listados aqui <strong>não são administrados por nós</strong>. Eles são descentralizados e cada um é administrado por pessoas diferentes; nós apenas divulgamos os links. As regras e o conteúdo de cada grupo são de responsabilidade de quem o administra.</p></aside>
+      <div id="grupos-tools" class="grupos-tools" hidden>
+        <form id="grupos-search-form" class="grupos-search" role="search">
+          <label class="sr-only" for="grupos-search">Buscar grupos</label>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="grupos-search" type="search" placeholder="Buscar por curso, assunto ou nome" autocomplete="off" maxlength="60" enterkeyhint="search" />
+        </form>
+        <div id="grupos-chips" class="grupos-chips" role="group" aria-label="Filtrar por categoria" hidden></div>
       </div>
-      <div class="sobre-content">
-        <section class="sobre-topic" aria-labelledby="sobre-quem">
-          <h3 id="sobre-quem">Quem somos</h3>
-        <p>O CATM (Centro Acadêmico da Tropa do Mantém) surgiu como uma demanda da luta de ocupação da universidade, sendo seu braço de divulgação nas redes sociais, conscientizando sobre a importância dessa ocupação e divulgando eventos realizados de forma gratuita dentro desse espaço.</p>
-        </section>
-        <section class="sobre-topic" aria-labelledby="sobre-lazer">
-          <h3 id="sobre-lazer">O lazer como direito</h3>
-        <p>É importante entender o lazer como um direito social, que é negado a muitas pessoas quando transformado em mercadoria de consumo. Ao ocupar o espaço público para produzir e vivenciar os seus próprios lazeres, a comunidade transforma o ambiente em um local ativo de produção cultural, colabora pro bem estar social e permite uma maior inclusão e democratização do lazer, incentivando atividades gratuitas de interação em um ambiente que ainda é majoritariamente elitista e segregado da comunidade externa.</p>
-        </section>
-        <section class="sobre-topic" aria-labelledby="sobre-aberta">
-          <h3 id="sobre-aberta">Por uma universidade aberta</h3>
-        <p>Porém, nosso objetivo não se limita a mera divulgação dos rolês classificados como "clandestinos" pela reitoria, lutamos pela regularização!</p>
-        <p>É fato inegável que a proibição não impede a realização, e isso reforça a necessidade de um diálogo entre a Universidade e os estudantes.</p>
-        <p>A regularização não é só pra contornar restrições e evitar perseguições aos estudantes, mas buscar uma integração mais organizada, segura e acolhedora pra toda a comunidade, respeitando e ocupando o patrimônio público.</p>
-      </section>
-      </div>
-      <section id="institutional-links" class="sobre-topic" hidden aria-label="Links úteis"></section>
+      <p id="grupos-status" class="grupos-status" role="status" aria-live="polite"></p>
+      <div id="grupos-list" class="grupos-list"><div class="loading-shimmer"></div><div class="loading-shimmer"></div></div>
+      <section id="institutional-links" class="grupos-links" hidden aria-label="Links úteis"></section>
       <div id="pwa-install-manual-wrap" class="pwa-install-manual-wrap" hidden>
         <button type="button" id="pwa-install-manual" class="pwa-install-manual">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M5 17v3h14v-3"/></svg>

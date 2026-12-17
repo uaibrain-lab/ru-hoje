@@ -607,7 +607,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v300-20261213-horarios-ru';
+  const releaseKey='ruhoje:sw-refresh:hub-v301-20261217-grupos';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;
@@ -643,7 +643,7 @@ function setupPwaUpdates() {
 
 function isMenuActive(){
   const initialTab=new URLSearchParams(window.location.search).get('aba');
-  return !$('bandeco-main')?.hidden && !['interno','onibus','festas','sobre'].includes(initialTab);
+  return !$('bandeco-main')?.hidden && !['interno','onibus','festas','grupos'].includes(initialTab);
 }
 function boot() {
   initTheme();
@@ -695,7 +695,7 @@ function boot() {
     // Dias futuros podem estar publicados mesmo que o dia atual esteja vazio.
     startPrefetch(state.selectedRu,state.selectedDate);
   }
-  // Links diretos para Festas/Interno/Sobre não exigem selecionar RU.
+  // Links diretos para Festas/Interno/Grupos não exigem selecionar RU.
   if (!state.selectedRu && isMenuActive()) {requestAnimationFrame(() => {
     if(isMenuActive() && !state.selectedRu)openDialog();
   });}

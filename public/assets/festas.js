@@ -55,10 +55,10 @@ function plural(count,singular,pluralForm){return `${count} ${count===1?singular
 function tabFromLocation(){
   const name=new URLSearchParams(window.location.search).get('aba');
   if(name==='onibus')return 'interno'; // URL canônica, sem quebrar links antigos.
-  return ['menu','interno','festas','sobre'].includes(name)?name:'menu';
+  return ['menu','interno','festas','grupos'].includes(name)?name:'menu';
 }
 function switchTab(tab,historyMode='push'){
-  const pages={menu:'bandeco-main',festas:'festas-page',interno:'interno-page',sobre:'sobre-page'};
+  const pages={menu:'bandeco-main',festas:'festas-page',interno:'interno-page',grupos:'grupos-page'};
   if(!Object.hasOwn(pages,tab))return;
   const changed=!Object.entries(pages).some(([name,id])=>name===tab && !$(id).hidden);
   document.querySelector('.site-wrap')?.classList.toggle('interno-active',tab==='interno');
@@ -79,6 +79,7 @@ function switchTab(tab,historyMode='push'){
   }
   if(changed){
     window.dispatchEvent(new Event(tab==='menu'?'hub:menu:activated':'hub:menu:deactivated'));
+    if(tab==='grupos')window.dispatchEvent(new Event('hub:grupos:activated'));
     window.scrollTo(0,0);
   }
 }
@@ -702,7 +703,7 @@ function init(){
     collapse?.setAttribute('aria-label','Expandir menu lateral');
   }}catch{}
   initOnibus();
-  for(const tab of ['menu','festas','interno','sobre'])$('tab-'+tab).addEventListener('click',()=>switchTab(tab));
+  for(const tab of ['menu','festas','interno','grupos'])$('tab-'+tab).addEventListener('click',()=>switchTab(tab));
   window.addEventListener('popstate',()=>switchTab(tabFromLocation(),'none'));
   switchTab(tabFromLocation(),'none');
   $('interno-frame')?.addEventListener('load',notifyInternoShown);

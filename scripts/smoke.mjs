@@ -383,7 +383,7 @@ try {
     assert.equal(await operationalNotice.isVisible(),false,'Avisos operacionais não devem interromper a busca');
     await bus.locator('#q').fill('');
     await operationalNotice.waitFor({state:'visible'});
-    await holiday.locator('#tab-sobre').click();await holiday.getByRole('link',{name:'Link útil de teste'}).waitFor();
+    await holiday.locator('#tab-grupos').click();await holiday.getByRole('link',{name:'Link útil de teste'}).waitFor();
     await holiday.locator('#tab-menu').click();await holiday.locator('#ru-operational-notices').getByText('Aviso operacional de teste').waitFor();
     await holiday.evaluate(async()=>{const c=window.HubAcademicCalendar,x=structuredClone(c.snapshot());x.notices=[];x.institutionalLinks=x.institutionalLinks.filter(l=>l.id!=='link-qa');await c.refresh({force:true,fetchFn:async()=>new Response(JSON.stringify(x))});});
     await holiday.locator('#ru-operational-notices').waitFor({state:'hidden'});assert.equal(await holiday.locator('#institutional-links').isVisible(),false);
@@ -567,28 +567,24 @@ try {
       assert.ok(layout.actionHeight>=43.9,`Ação pequena em ${width}px: ${layout.actionHeight}px`);
       assert.ok(layout.labelSize>=12,`Legenda pequena em ${width}px: ${layout.labelSize}px`);
       assert.ok(layout.titleSize>=16,`Título pequeno em ${width}px: ${layout.titleSize}px`);
-      await mobile.locator('#tab-sobre').click();
-      assert.equal(new URL(mobile.url()).searchParams.get('aba'),'sobre');
+      await mobile.locator('#tab-grupos').click();
+      assert.equal(new URL(mobile.url()).searchParams.get('aba'),'grupos');
       await mobile.mouse.move(1,1);
       const activeNav=await mobile.locator('#bandeco-navigation button[id^="tab-"]').evaluateAll(
         nodes=>nodes.filter(n=>n.getAttribute('aria-current')==='page').map(n=>n.id));
-      assert.deepEqual(activeNav,['tab-sobre'],
+      assert.deepEqual(activeNav,['tab-grupos'],
         'Navegação precisa destacar somente a aba realmente visível');
-      assert.equal(await mobile.locator('.sobre-topic:visible').count(),3,
-        'Sobre precisa de três regiões distintas');
-      const aboutLayout=await mobile.evaluate(()=>{
-        const sections=[...document.querySelectorAll('.sobre-topic:not([hidden])')];
-        return {width:document.documentElement.scrollWidth,
-          gaps:sections.slice(1).map((n,i)=>n.getBoundingClientRect().top-
-            sections[i].getBoundingClientRect().bottom),
-          textSize:parseFloat(getComputedStyle(sections[0].querySelector('p')).fontSize)};
-      });
-      assert.ok(aboutLayout.width<=width+1,'Rolagem horizontal Sobre: '+JSON.stringify(aboutLayout));
-      assert.ok(aboutLayout.gaps.every(g=>g>=12),'Seções Sobre amontoadas: '+JSON.stringify(aboutLayout));
-      assert.ok(aboutLayout.textSize>=14,'Texto Sobre pequeno: '+JSON.stringify(aboutLayout));
+      assert.equal(await mobile.locator('.grupos-disclaimer:visible').count(),1,
+        'Grupos precisa exibir o aviso de que não administramos os grupos');
+      const groupsLayout=await mobile.evaluate(()=>({
+        width:document.documentElement.scrollWidth,
+        noticeSize:parseFloat(getComputedStyle(document.querySelector('.grupos-disclaimer p')).fontSize)
+      }));
+      assert.ok(groupsLayout.width<=width+1,'Rolagem horizontal Grupos: '+JSON.stringify(groupsLayout));
+      assert.ok(groupsLayout.noticeSize>=12,'Aviso de Grupos pequeno: '+JSON.stringify(groupsLayout));
       if(width===390){
         await mobile.waitForTimeout(230); // aguardar transição visual da barra inferior
-        await mobile.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-sobre-390.png')});
+        await mobile.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-grupos-390.png')});
       }
       await mobile.goBack();
       await mobile.waitForFunction(()=>
