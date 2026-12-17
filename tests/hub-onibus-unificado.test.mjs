@@ -62,7 +62,7 @@ test('a aba Ônibus substitui Interno sem acrescentar quinta aba no Hub',async()
   assert.match(css,/grid-template-rows:minmax\(0,1fr\);overflow:hidden;padding:0/);
   assert.match(css,/\.onibus-panel \.interno-frame\{display:block;width:100%;height:calc\(100dvh - 122px\)/);
   assert.match(html,/<span>Ônibus<\/span>/);
-  assert.equal((html.match(/id="tab-(menu|interno|festas|sobre)"/g)||[]).length,4);
+  assert.equal((html.match(/id="tab-(menu|interno|festas|grupos)"/g)||[]).length,4);
   assert.match(html,/id="interno-frame"[^>]*src="\/interno"/);
   assert.doesNotMatch(html,/id="externo-frame"/);
   assert.equal((html.match(/id="interno-frame"/g)||[]).length,1);
@@ -101,7 +101,7 @@ test('o SW do Hub não intercepta nem substitui /externo pelo RU',async()=>{
   assert.match(js,/activateOnibus\(\)/);
   assert.match(js,/if\(name==='onibus'\)return 'interno'/);
   const app=await read('public/assets/app.js');
-  assert.ok(app.includes("!['interno','onibus','festas','sobre'].includes(initialTab)"));
+  assert.ok(app.includes("!['interno','onibus','festas','grupos'].includes(initialTab)"));
 });
 
 async function fixture(action){

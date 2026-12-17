@@ -5,7 +5,7 @@ test('desktop com sidebar recolhível e mobile com rodapé de 4 abas',()=>{
   assert.match(css,/min-width:851px/);assert.match(css,/\.bandeco-tabs\.is-collapsed/);
   assert.match(css,/max-width:850px/);
   assert.match(html,/id="sidebar-collapse"/);
-  for(const id of ['tab-menu','tab-festas','tab-interno','tab-sobre'])assert.match(html,new RegExp(`id="${id}"`));
+  for(const id of ['tab-menu','tab-festas','tab-interno','tab-grupos'])assert.match(html,new RegExp(`id="${id}"`));
 });
 test('cadeado fica escondido até 5 cliques da foto, sem funcionar como permissão',()=>{
   const js=get('public/assets/festas.js'),html=get('public/index.html'),rules=get('firestore.rules');

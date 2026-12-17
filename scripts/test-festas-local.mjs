@@ -29,20 +29,20 @@ try{
   await restaurantDialog.waitFor({state:'visible',timeout:10000});
   await page.getByRole('button',{name:'RU Setorial I Campus Pampulha',exact:true}).click();
   await restaurantDialog.waitFor({state:'hidden'});
-  // v2.6.0: barra inferior fixa no celular e seção Sobre integral.
+  // v2.6.0: barra inferior fixa no celular e aba Grupos com aviso.
   // A aba Interno é um quarto destino público da mesma navegação.
   assert.deepEqual(
     await page.locator('.bandeco-tabs > button[aria-controls]').evaluateAll(buttons=>buttons.map(button=>button.id)),
-    ['tab-menu','tab-interno','tab-festas','tab-sobre']
+    ['tab-menu','tab-interno','tab-festas','tab-grupos']
   );
   assert.equal(await page.locator('#sidebar-collapse').isVisible(),false);
   assert.equal(await page.locator('.bandeco-tabs').evaluate(el=>getComputedStyle(el).position),'fixed');
-  await page.locator('#tab-sobre').click();
-  assert.equal(await page.locator('#sobre-page').isVisible(),true);
-  assert.match(await page.locator('#sobre-page').innerText(),/lazer como um direito social/);
+  await page.locator('#tab-grupos').click();
+  assert.equal(await page.locator('#grupos-page').isVisible(),true);
+  assert.match(await page.locator('#grupos-page').innerText(),/não são administrados pelo CATM/);
   assert.equal(await page.locator('#bandeco-main').isHidden(),true);
   await page.locator('#tab-festas').click();
-  assert.equal(await page.locator('#sobre-page').isHidden(),true);
+  assert.equal(await page.locator('#grupos-page').isHidden(),true);
   await page.getByText('Festa parceira (demonstração)',{exact:true}).waitFor({timeout:10000});
   assert.equal(await page.locator('#bandeco-main').isHidden(),true);
   assert.equal(await page.locator('.festa-card').count(),1);

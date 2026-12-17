@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "atualizadoEm": "2026-12-16",
+  "grupos": [
+    {
+      "id": "calouradas-ufmg",
+      "nome": "Calouradas UFMG",
+      "categoria": "Festas e eventos",
+      "url": "https://chat.whatsapp.com/EZoT25FsRJF32gOEVOAscv"
+    },
+    {
+      "id": "achados-e-perdidos",
+      "nome": "Achados e Perdidos",
+      "categoria": "Vida no campus",
+      "url": "https://chat.whatsapp.com/FVnRJrmL2oS0Pt7unWb6Aa"
+    },
+    {
+      "id": "liga-academica-democratica-do-coffee-break",
+      "nome": "Liga Acadêmica Democrática do Coffee Break",
+      "categoria": "Acadêmico",
+      "url": "https://chat.whatsapp.com/EYtCsrNcuE0FZZZ95SiefG"
+    },
+    {
+      "id": "canal-de-noticias-dri-ufmg",
+      "nome": "Canal de Notícias DRI UFMG",
+      "categoria": "Acadêmico",
+      "plataforma": "Canal do WhatsApp",
+      "url": "https://whatsapp.com/channel/0029Vb9FtJq4dTnCd3LygR2W"
+    },
+    {
+      "id": "cardapio-do-bandeco",
+      "nome": "Cardápio do Bandeco",
+      "categoria": "Vida no campus",
+      "plataforma": "Canal do WhatsApp",
+      "url": "https://whatsapp.com/channel/0029VbB2qLKInlqOv7REPr0w"
+    },
+    {
+      "id": "caronas",
+      "nome": "Caronas",
+      "categoria": "Caronas e rateios",
+      "url": "https://chat.whatsapp.com/CZdo9AUbI6TDYqRQNljJMb"
+    },
+    {
+      "id": "doa-se",
+      "nome": "Doa-se",
+      "categoria": "Doações e solidariedade",
+      "url": "https://chat.whatsapp.com/LZ3EpnGtU4KGW2cAdYJ42Q"
+    },
+    {
+      "id": "sebo-democratico",
+      "nome": "Sebo Democrático",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/ERbBF8Zjqb96sndFEnJxLu"
+    },
+    {
+      "id": "rateios",
+      "nome": "Rateios",
+      "categoria": "Caronas e rateios",
+      "url": "https://chat.whatsapp.com/IdL14aSNZX9A9DqvWSs8zk"
+    },
+    {
+      "id": "figurinhas-do-whatsapp",
+      "nome": "Figurinhas do WhatsApp",
+      "categoria": "Vida no campus",
+      "url": "https://chat.whatsapp.com/DHDgXjy8h8IEld2gQHzfeU"
+    },
+    {
+      "id": "topa-tudo-universitarios",
+      "nome": "Topa Tudo Universitários",
+      "categoria": "Vida no campus",
+      "url": "https://chat.whatsapp.com/LsKqDq5eud4Kmh3ecXg2Xb"
+    },
+    {
+      "id": "provas-e-concursos",
+      "nome": "Provas e Concursos",
+      "categoria": "Acadêmico",
+      "url": "https://chat.whatsapp.com/IlIcEglw81J43haEOkFNIv"
+    },
+    {
+      "id": "estagios-2",
+      "nome": "Estágios 2",
+      "categoria": "Oportunidades",
+      "url": "https://chat.whatsapp.com/DWh31TAOJ6UK1cGqWsmu6I"
+    },
+    {
+      "id": "comunidade-de-freelancer-estagio-e-oportunidades",
+      "nome": "Comunidade de Freelancer, Estágio e Oportunidades",
+      "categoria": "Oportunidades",
+      "plataforma": "Comunidade do WhatsApp",
+      "url": "https://chat.whatsapp.com/EAhFneJWBpm40qXLnfRs0N"
+    },
+    {
+      "id": "freelancer",
+      "nome": "Freelancer",
+      "categoria": "Oportunidades",
+      "url": "https://chat.whatsapp.com/CEzklajtkzELfKUXSKrBRV"
+    },
+    {
+      "id": "servicos-e-indicacao",
+      "nome": "Serviços e Indicação",
+      "categoria": "Oportunidades",
+      "url": "https://chat.whatsapp.com/F0f2EwDZOGg7kW2TYtpB3D"
+    },
+    {
+      "id": "prestadores-de-servicos-e-autopromocao",
+      "nome": "Prestadores de Serviços e Autopromoção",
+      "categoria": "Oportunidades",
+      "url": "https://chat.whatsapp.com/IuPElOeK4DrKhbxgUdYL6Q"
+    },
+    {
+      "id": "noticias-academicas",
+      "nome": "Notícias Acadêmicas",
+      "categoria": "Acadêmico",
+      "url": "https://chat.whatsapp.com/Hgi6BMIpKar1AMIDZhnpS2"
+    },
+    {
+      "id": "desapego-de-eletronicos-3",
+      "nome": "Desapego de Eletrônicos 3",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/BbkQkJvwa1k80U5Ex8Jdn1"
+    },
+    {
+      "id": "brecho-roupas",
+      "nome": "Brechó / Roupas",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/EuxjcuPsZ7VEBPVPNQpURj"
+    },
+    {
+      "id": "trocas-escambo-catira",
+      "nome": "Trocas / Escambo / Catira",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/BOuzHnDR1Oz8Z53DN9g7k0"
+    },
+    {
+      "id": "3-comunidade-do-fim-do-mundo",
+      "nome": "3ª Comunidade do Fim do Mundo",
+      "categoria": "Vida no campus",
+      "plataforma": "Comunidade do WhatsApp",
+      "url": "https://chat.whatsapp.com/FXOodJZEOdcKDYXz2HUSvy"
+    },
+    {
+      "id": "adocao-de-animais",
+      "nome": "Adoção de Animais",
+      "categoria": "Animais",
+      "url": "https://chat.whatsapp.com/GLYlqEF3FO8EHvZvkb33HH"
+    },
+    {
+      "id": "comunidade-focinhos-sem-fronteiras",
+      "nome": "Comunidade Focinhos Sem Fronteiras",
+      "categoria": "Animais",
+      "plataforma": "Comunidade do WhatsApp",
+      "url": "https://chat.whatsapp.com/CbI3H9iQDUIKASSrDQoHp1"
+    },
+    {
+      "id": "republica",
+      "nome": "República",
+      "categoria": "Moradia",
+      "url": "https://chat.whatsapp.com/L1wodfVs2cU2LlYR9V3Pwe"
+    },
+    {
+      "id": "conversation-english",
+      "nome": "Conversation – English",
+      "categoria": "Idiomas",
+      "url": "https://chat.whatsapp.com/COqX8revkho6WPfaBPCKe8"
+    },
+    {
+      "id": "conversacion-espanol",
+      "nome": "Conversación – Español",
+      "categoria": "Idiomas",
+      "url": "https://chat.whatsapp.com/Jg3C2J2oPjg2k8Ok3aNjAs"
+    },
+    {
+      "id": "mobilias-e-moradias",
+      "nome": "Mobílias e Moradias",
+      "categoria": "Moradia",
+      "url": "https://chat.whatsapp.com/EgCNYHz72Kf7YFAF8ea1WZ"
+    },
+    {
+      "id": "mobilias-e-moradias-2",
+      "nome": "Mobílias e Moradias 2",
+      "categoria": "Moradia",
+      "url": "https://chat.whatsapp.com/HlRKYCTt9DxIh21H0wYniG"
+    },
+    {
+      "id": "venda-de-garagem",
+      "nome": "Venda de Garagem",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/Fz7Do4DeGwc8e2h9OgJfym"
+    },
+    {
+      "id": "venda-de-garagem-2",
+      "nome": "Venda de Garagem 2",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/IOGIOdteWfPI1lfjJUXkAL"
+    },
+    {
+      "id": "materiais-artisticos-vendas",
+      "nome": "Materiais Artísticos – Vendas",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/I1i9O4qUt0G98fCXWBdiMu"
+    },
+    {
+      "id": "comercio-de-livros",
+      "nome": "Comércio de Livros",
+      "categoria": "Compra, venda e troca",
+      "url": "https://chat.whatsapp.com/D9MZBiStQzO5S9yeJiPbqe"
+    },
+    {
+      "id": "ferias",
+      "nome": "Férias",
+      "categoria": "Vida no campus",
+      "url": "https://chat.whatsapp.com/KUrISyRATnaKK972Qaos95"
+    },
+    {
+      "id": "ufmgalo",
+      "nome": "UFMGalo",
+      "categoria": "Vida no campus",
+      "url": "https://chat.whatsapp.com/BD0Tmy9wQAqG92GqeIENuI"
+    },
+    {
+      "id": "ufmgalo-doa-sangue",
+      "nome": "UFMGalo Doa Sangue",
+      "categoria": "Doações e solidariedade",
+      "url": "https://chat.whatsapp.com/LJ02hQdIWHYHlGlbIhgOqY"
+    }
+  ]
+}

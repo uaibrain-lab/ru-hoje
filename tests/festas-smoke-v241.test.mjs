@@ -8,10 +8,10 @@ const css=readFileSync(new URL('../public/assets/styles.css',import.meta.url),'u
 
 test('E2E seleciona as quatro abas sem contar o controle desktop',()=>{
   assert.match(source, /\.bandeco-tabs > button\[aria-controls\]/);
-  assert.match(source, /\['tab-menu','tab-interno','tab-festas','tab-sobre'\]/);
+  assert.match(source, /\['tab-menu','tab-interno','tab-festas','tab-grupos'\]/);
   assert.match(source, /page\.locator\('#sidebar-collapse'\)\.isVisible\(\),false/);
   assert.doesNotMatch(source, /page\.locator\('\.bandeco-tabs button'\)\.count\(\)/);
-  for(const id of ['tab-menu','tab-festas','tab-interno','tab-sobre']){
+  for(const id of ['tab-menu','tab-festas','tab-interno','tab-grupos']){
     assert.match(html,new RegExp('id="'+id+'"[^>]*aria-controls='));
   }
   assert.match(html,/class="sidebar-collapse" id="sidebar-collapse"/);

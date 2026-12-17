@@ -301,7 +301,7 @@ try {
     const page=await denial.newPage();
     await page.route('**/api/gps?*',route=>route.fulfill({status:503,body:'{}',headers:{'Access-Control-Allow-Origin':'*'}}));
     await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
-    await page.goto(new URL('?aba=sobre',base).href,{waitUntil:'domcontentloaded'});
+    await page.goto(new URL('?aba=grupos',base).href,{waitUntil:'domcontentloaded'});
     await page.locator('#tab-interno').click();
     const frame=page.frameLocator('#interno-frame');
     await frame.locator('#loc').waitFor();
@@ -309,7 +309,7 @@ try {
     const inner=page.frames().find(f=>f.url().includes('/interno'));
     assert.ok(inner);
     await inner.waitForFunction(()=>window.__locationCalls===1);
-    await page.locator('#tab-sobre').click();
+    await page.locator('#tab-grupos').click();
     await page.locator('#tab-interno').click();
     await page.waitForTimeout(200);
     assert.equal(await inner.evaluate(()=>window.__locationCalls),1);
