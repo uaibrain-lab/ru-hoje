@@ -370,6 +370,16 @@ function initDialog() {
   dialog.addEventListener('cancel', () => {});
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 }
+function updateStripFade() {
+  const strip = $('date-strip');
+  if (!strip) return;
+  strip.dataset.fadeEnd = String(strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 4);
+  if (!strip.dataset.fadeBound) {
+    strip.dataset.fadeBound = '1';
+    strip.addEventListener('scroll', updateStripFade, { passive: true });
+    window.addEventListener('resize', updateStripFade, { passive: true });
+  }
+}
 function renderDates({ scroll = false } = {}) {
   const today = sPauloParts().iso;
   const dateStrip = $('date-strip');
@@ -413,6 +423,7 @@ function renderDates({ scroll = false } = {}) {
     dateStrip.scrollLeft = 0;
   });
   else dateStrip.scrollLeft = oldScrollLeft;
+  requestAnimationFrame(updateStripFade);
 }
 function categoryName(raw, name = '') {
   // A FUMP pode enviar itens sem tipo oficial. Nesses casos, usar o nome
@@ -633,7 +644,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v33d4053a6f55';
+  const releaseKey='ruhoje:sw-refresh:hub-vc6e883dc62b6';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;

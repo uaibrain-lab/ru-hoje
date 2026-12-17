@@ -1461,3 +1461,16 @@ h2[tabindex="-1"]:focus{outline:none}
 .date-strip{margin-bottom:0}
 #restaurant-dialog .dialog-title-row{margin-bottom:14px;gap:12px}
 .festas-list>.ui-state{margin-top:clamp(24px,10vh,96px)}
+/* Celular: aviso de Grupos em uma linha (resto dentro do expansível), degradê na faixa de dias e barra flutuante também em tablet */
+.grupos-more-mobile{display:none}
+@media(max-width:650px){
+  .grupos-more{display:none}
+  .grupos-more-mobile{display:block}
+  .grupos-disclaimer{padding:12px 14px}
+  .date-strip[data-fade-end="true"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+}
+/* Tablet (651–850px): aba ativa igual à do celular (lilás), não cartão branco com borda. */
+@media(min-width:651px) and (max-width:850px){
+  .bandeco-tabs button{border-radius:16px}
+  .bandeco-tabs button:not(.sidebar-collapse)[aria-current="page"]{background:var(--purpleSoft);color:var(--purpleDark);border:1px solid transparent;box-shadow:none}
+}

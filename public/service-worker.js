@@ -3,7 +3,7 @@
  * Cache permanece disponível offline, mas nunca congela uma versão antiga
  * de app.js, config.js ou seus imports após um deploy.
  */
-const VERSION = 'hub-v33d4053a6f55';
+const VERSION = 'hub-vc6e883dc62b6';
 const SHELL = [
   '/', '/index.html', '/interno', '/favicon.ico', '/config.js',
   '/assets/app.js', '/assets/nav.js', '/assets/ui-state.js', '/assets/onibus.js', '/assets/municipal-schedules.js', '/assets/municipal-realtime.js', '/assets/pwa-install.js', '/assets/vendor/leaflet-1.9.4.js',
