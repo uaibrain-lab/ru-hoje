@@ -7,7 +7,7 @@ const operational=JSON.parse(readFileSync(new URL('../public/data/operacao.json'
 
 // Rounds 11+ (GTFS 202612131932): out-and-back circuits checked against the official BHTRANS sub-line.
 // Each fixture keeps the exact stop sequence, the two verified legs, the inversion stops and repeated stops.
-const rounds=[11,12,13];
+const rounds=[11,12,13,14];
 for(const round of rounds){
   const review=JSON.parse(readFileSync(new URL(`./fixtures/municipal-round${round}.json`,import.meta.url),'utf8'));
   test(`round ${round} circuits label only the verified legs`,()=>{
