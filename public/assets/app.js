@@ -1,5 +1,5 @@
 // OCUPA_RU_P3_CLIENT_FIX
-import {currentOpening, weeklySummary, closureInfo} from './hours.js';
+import {currentOpening, weeklySummary, closureInfo, hoursFor, shortHour} from './hours.js';
 import {publishedCategory} from './dish-category.js';
 import {isMenuLocation} from './nav.js';
 import {isNonOperatingDay, dateChipLabel} from './date-availability.js';
@@ -25,9 +25,17 @@ const MEAL_INFO = {
   cafe: { title: 'Café da manhã', icon: '<path d="M4 9h12v5a6 6 0 0 1-12 0V9Zm12 1h2a3 3 0 0 1 0 6h-3M3 21h15M7 3v3m5-3v3"/>' },
 };
 const GROUP_ORDER = ['Pratos principais','Opção vegetariana','Guarnições','Acompanhamentos','Saladas','Molhos','Sobremesas','Bebidas','Outros'];
+// Ícones de traço (mesmo estilo da navegação), no lugar de emojis que mudam de aparelho para aparelho.
 const GROUP_ICONS = Object.freeze({
-  'Pratos principais':'🍖','Opção vegetariana':'🌱','Guarnições':'🍲',
-  'Acompanhamentos':'🍚','Saladas':'🥗','Molhos':'🥣','Sobremesas':'🍮','Bebidas':'🥤','Outros':'🍽️'
+  'Pratos principais':'<path d="M5 3v7a2 2 0 0 0 2 2v9M9 3v7a2 2 0 0 1-2 2"/><path d="M17 3c-2 1.5-3 4-3 7h3v11"/>',
+  'Opção vegetariana':'<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19c2-4 5-7 9-9"/>',
+  'Guarnições':'<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 7c0-1.5 1-2 1-3.5M13 7c0-1.5 1-2 1-3.5"/>',
+  'Acompanhamentos':'<path d="M12 21V9"/><path d="M12 13c-3 0-4.5-2-4.5-4.5 3 0 4.5 2 4.5 4.5Zm0 0c3 0 4.5-2 4.5-4.5-3 0-4.5 2-4.5 4.5Zm0 5c-3 0-4.5-2-4.5-4.5 3 0 4.5 2 4.5 4.5Zm0 0c3 0 4.5-2 4.5-4.5-3 0-4.5 2-4.5 4.5ZM12 9c-1-1-1-3 0-5 1 2 1 4 0 5Z"/>',
+  'Saladas':'<path d="M3 12h18a9 9 0 0 1-18 0Z"/><path d="M8 12c0-3 2-5 4-5s4 2 4 5"/>',
+  'Molhos':'<path d="M12 3c3.5 4.2 6 7 6 10.2a6 6 0 0 1-12 0C6 10 8.5 7.2 12 3Z"/>',
+  'Sobremesas':'<path d="M5 12h14l-1.5 8h-11L5 12Z"/><path d="M7 12a5 5 0 0 1 10 0"/>',
+  'Bebidas':'<path d="M6 4h12l-1.4 15a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6 4Z"/><path d="M6.5 9h11"/>',
+  'Outros':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'
 });
 const $ = (id) => document.getElementById(id);
 const state = { selectedRu: null, selectedDate: null, ingredientCatalog: null, ingredientCatalogPromise: null, liveMenus: new Map(), liveStatus: new Map(), liveChecks: new Map(), livePending: new Map(), prefetchChecks: new Map(), prefetchQuota: {date:'',count:0}, prefetchGeneration: 0, prefetchActiveKey: null };
@@ -428,6 +436,8 @@ function renderMealCard(mealId, payload, isFeatured, ru) {
   if(mealId === 'cafe') title.append(el('div','meal-subtitle','Exclusivo pra FUMP I, II e III'));
   titleWrap.append(ic,title);
   head.append(titleWrap);
+  const slot = hoursFor(ru.id, state.selectedDate || sPauloParts().iso).find((x) => x.id === mealId);
+  if (slot) head.append(el('span', 'meal-hours', `${shortHour(slot.start)}–${shortHour(slot.end)}`));
   card.append(head);
   const items = Array.isArray(payload?.items) ? payload.items.filter(x => x && (x.name || typeof x === 'string')).slice(0, 36) : [];
   if (!items.length) {
@@ -448,7 +458,8 @@ function renderMealCard(mealId, payload, isFeatured, ru) {
     if (!dishes?.length) continue;
     const group = el('section','menu-group' + (groupName === 'Pratos principais' ? ' menu-group--main' : groupName === 'Opção vegetariana' ? ' menu-group--vegetarian' : ''));
     const heading = el('h4','menu-group-title');
-    const symbol = el('span','category-emoji',GROUP_ICONS[groupName]);
+    const symbol = el('span','category-emoji');
+    symbol.innerHTML = iconSVG(GROUP_ICONS[groupName]);
     symbol.setAttribute('aria-hidden','true');
     heading.append(symbol,document.createTextNode(groupName === 'Outros' ? 'No cardápio' : groupName));
     group.append(heading);
@@ -466,7 +477,8 @@ function renderMealCard(mealId, payload, isFeatured, ru) {
       trigger.setAttribute('aria-expanded', 'false');
       trigger.setAttribute('aria-label', `Ver ingredientes de ${name}`);
       const titleNode = el('span','dish-title',name);
-      const chevron = el('span','dish-chevron','⌄');
+      const chevron = el('span','dish-chevron');
+      chevron.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6.5 5 5 5-5"/><path d="m7 12.5 5 5 5-5"/></svg>';
       chevron.setAttribute('aria-hidden','true');
       trigger.append(titleNode, chevron);
       const expansion = el('div','dish-expansion');
@@ -476,7 +488,6 @@ function renderMealCard(mealId, payload, isFeatured, ru) {
         const willOpen = expansion.hidden;
         expansion.hidden = !willOpen;
         trigger.setAttribute('aria-expanded', String(willOpen));
-        chevron.textContent = willOpen ? '⌃' : '⌄';
       });
       row.append(trigger, expansion);
       list.append(row);
@@ -618,7 +629,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v2d40bae1e3f7';
+  const releaseKey='ruhoje:sw-refresh:hub-v240ab8d99160';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;

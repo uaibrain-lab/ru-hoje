@@ -587,6 +587,10 @@ i{font-style:normal;font-size:14px;font-weight:400}
 .municipal-service-alert+.municipal-service-alert{border-top:1px solid var(--line)}
 .municipal-service-alert strong{font-size:12px}
 .municipal-service-alert p{font-size:12px;margin:4px 0;white-space:pre-wrap}
+/* Acento roxo igual ao restante do Hub (antes: preto/branco). */
+:root{--accent:#6b46c9;--accent-ink:#fff}
+@media(prefers-color-scheme:dark){:root{--accent:#b79cff;--accent-ink:#1a1226}}
+.on,.quick-tabs button.on,.btn,.bus-line-tools .bus-line-filters .filter-option[aria-pressed="true"]{background:var(--accent)!important;color:var(--accent-ink)!important;border-color:var(--accent)!important}
 </style>
 </head>
 <body>
