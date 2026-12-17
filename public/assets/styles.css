@@ -1212,7 +1212,7 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
   margin:0;font-size:clamp(24px,4.8vw,32px);
   letter-spacing:-.04em;font-weight:790;line-height:1.14;
 }
-.festas-section-header p,.grupos-header .grupos-lead{
+.festas-section-header p{
   margin:1px 0 0;max-width:60ch;
   color:var(--muted);font-size:13.5px;line-height:1.5;
 }
@@ -1232,6 +1232,8 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
 .grupos-page{padding-bottom:var(--ui-space-6);min-width:0}
 .grupos-disclaimer{margin:0 0 var(--ui-space-4);border-radius:var(--ui-radius-control);padding:var(--ui-space-4)}
 .grupos-disclaimer p{font-size:12.5px;line-height:1.6;overflow-wrap:anywhere}
+.grupos-disclaimer>div{display:grid;gap:var(--ui-space-2);min-width:0}
+.grupos-disclaimer a{color:var(--purpleDark);font-weight:700;text-underline-offset:3px}
 .grupos-tools{display:grid;gap:var(--ui-space-3);margin:0 0 var(--ui-space-3)}
 .grupos-tools[hidden],.grupos-chips[hidden]{display:none}
 .grupos-search{position:relative;display:flex;align-items:center;margin:0}
@@ -1315,7 +1317,7 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
   }
   .festas-section-header,.grupos-header{gap:5px;margin-bottom:var(--ui-space-4)}
   .festas-section-header h2,.grupos-header h2{font-size:24px}
-  .festas-section-header p,.grupos-header .grupos-lead{font-size:12.5px}
+  .festas-section-header p{font-size:12.5px}
   .grupos-links{padding:19px 18px}
   .grupos-list{grid-template-columns:1fr}
 }

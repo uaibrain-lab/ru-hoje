@@ -68,6 +68,9 @@ test('aba Grupos substitui Sobre e mantém o aviso de descentralização',()=>{
   assert.match(html,/não são administrados pelo CATM/);
   assert.match(html,/descentralizados/);
   assert.match(html,/O CATM apenas divulga os links/);
+  assert.match(html,/instagram\.com\/catmufmg/);
+  assert.match(html,/Não são aceitos grupos vinculados a iniciativas privadas/);
+  assert.doesNotMatch(read('public/assets/grupos.js'),/grupo-platform/);
   const sw=read('public/service-worker.js');
   assert.match(sw,/\/assets\/grupos\.js/);
   assert.match(sw,/\/assets\/grupos-core\.js/);

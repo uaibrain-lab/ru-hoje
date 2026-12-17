@@ -72,7 +72,7 @@ function renderChips() {
 function groupCard(group) {
   const card = make('article', 'grupo-card');
   const meta = make('div', 'grupo-meta');
-  meta.append(make('span', 'grupo-platform', group.plataforma), make('span', 'grupo-category', group.categoria));
+  meta.append(make('span', 'grupo-category', group.categoria));
   const title = make('h3', 'grupo-name', group.nome);
   card.append(meta, title);
   if (group.descricao) card.append(make('p', 'grupo-desc', group.descricao));
