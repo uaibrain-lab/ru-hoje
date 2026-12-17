@@ -39,7 +39,7 @@ try{
   assert.equal(await page.locator('.bandeco-tabs').evaluate(el=>getComputedStyle(el).position),'fixed');
   await page.locator('#tab-grupos').click();
   assert.equal(await page.locator('#grupos-page').isVisible(),true);
-  assert.match(await page.locator('#grupos-page').innerText(),/não são administrados por nós/);
+  assert.match(await page.locator('#grupos-page').innerText(),/não são administrados pelo CATM/);
   assert.equal(await page.locator('#bandeco-main').isHidden(),true);
   await page.locator('#tab-festas').click();
   assert.equal(await page.locator('#grupos-page').isHidden(),true);

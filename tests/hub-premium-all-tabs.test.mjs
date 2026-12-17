@@ -13,7 +13,7 @@ test('Festas tem título visível e introdução clara',()=>{
 test('Grupos tem título, aviso de descentralização, busca e lista',()=>{
   assert.match(html,/<header class="grupos-header">[\s\S]*?<h2 id="grupos-heading">Grupos<\/h2>/);
   assert.match(html,/class="menu-disclaimer grupos-disclaimer" role="note"/);
-  assert.match(html,/não são administrados por nós/);
+  assert.match(html,/não são administrados pelo CATM/);
   for(const id of ['grupos-search','grupos-chips','grupos-status','grupos-list'])assert.ok(html.includes('id="'+id+'"'),id);
   assert.match(css,/\.grupo-card\s*\{/);
   assert.match(css,/\.grupos-list\s*\{/);

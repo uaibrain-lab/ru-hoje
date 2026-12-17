@@ -65,9 +65,9 @@ test('busca ignora acentos e maiúsculas e combina com categoria',()=>{
 test('aba Grupos substitui Sobre e mantém o aviso de descentralização',()=>{
   const html=read('public/index.html');
   assert.doesNotMatch(html,/tab-sobre|sobre-page|Sobre o CATM/);
-  assert.match(html,/não são administrados por nós/);
+  assert.match(html,/não são administrados pelo CATM/);
   assert.match(html,/descentralizados/);
-  assert.match(html,/nós apenas divulgamos/);
+  assert.match(html,/O CATM apenas divulga os links/);
   const sw=read('public/service-worker.js');
   assert.match(sw,/\/assets\/grupos\.js/);
   assert.match(sw,/\/assets\/grupos-core\.js/);

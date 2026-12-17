@@ -26,12 +26,12 @@ test('Festas mantém descrição completa em detalhes recolhíveis sem propagand
   assert.ok(segment.indexOf('festa-description-details')<segment.indexOf('festa-art'));
   assert.doesNotMatch(segment,/Publicidade · Parceria CATM/);
 });
-test('navegação possui quatro abas e Grupos avisa que os grupos não são administrados por nós',()=>{
+test('navegação possui quatro abas e Grupos avisa que os grupos não são administrados pelo CATM',()=>{
   const html=read('public/index.html'),code=read('public/assets/festas.js'),css=read('public/assets/styles.css');
   for(const x of ['tab-menu','tab-festas','tab-interno','tab-grupos','grupos-page','interno-page','interno-frame'])assert.match(html,new RegExp(`id="${x}"`));
   assert.match(code,/for\(const tab of \['menu','festas','interno','grupos'\]\)/);
   assert.match(css,/position:fixed/);assert.match(css,/env\(safe-area-inset-bottom/);
-  assert.ok(html.includes('não são administrados por nós'));
+  assert.ok(html.includes('não são administrados pelo CATM'));
   assert.ok(html.includes('descentralizados'));
   assert.doesNotMatch(html,/id="tab-sobre"|id="sobre-page"/);
 });
