@@ -75,7 +75,7 @@ export function parseGroups(rawText) {
   }
   ignorados += Math.max(0, data.grupos.length - MAX_GRUPOS);
   const collator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
-  grupos.sort((a, b) => collator.compare(a.categoria, b.categoria) || collator.compare(a.nome, b.nome));
+  grupos.sort((a, b) => collator.compare(a.nome, b.nome));
   const categorias = [...new Set(grupos.map(g => g.categoria))]
     .sort((a, b) => (a === DEFAULT_CATEGORY) - (b === DEFAULT_CATEGORY) || collator.compare(a, b));
   return { grupos, categorias, ignorados, atualizadoEm: clean(data.atualizadoEm, 10) };

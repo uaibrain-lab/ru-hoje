@@ -72,3 +72,11 @@ test('aba Grupos substitui Sobre e mantém o aviso de descentralização',()=>{
   assert.match(sw,/\/assets\/grupos\.js/);
   assert.match(sw,/\/assets\/grupos-core\.js/);
 });
+test('lista é ordenada de A a Z pelo nome, ignorando acentos e maiúsculas',()=>{
+  const {grupos}=parseGroups(doc([
+    ok({id:'z',nome:'Zebra',categoria:'A',url:'https://t.me/z'}),
+    ok({id:'a',nome:'Árvore',categoria:'Z',url:'https://t.me/a'}),
+    ok({id:'b',nome:'bola',categoria:'M',url:'https://t.me/b'})
+  ]));
+  assert.deepEqual(grupos.map(g=>g.nome),['Árvore','bola','Zebra']);
+});
