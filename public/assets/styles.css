@@ -1457,3 +1457,7 @@ h2[tabindex="-1"]:focus{outline:none}
 }
 .festas-page .festa-description-details[open] summary::after{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){.festas-page .festa-description-details summary::after{transition:none}}
+/* Ajustes de ritmo: título sob a faixa de dias, seletor de RU e estado de Festas */
+.date-strip{margin-bottom:0}
+#restaurant-dialog .dialog-title-row{margin-bottom:14px;gap:12px}
+.festas-list>.ui-state{margin-top:clamp(24px,10vh,96px)}

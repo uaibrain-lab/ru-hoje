@@ -591,6 +591,8 @@ i{font-style:normal;font-size:14px;font-weight:400}
 :root{--accent:#6b46c9;--accent-ink:#fff}
 @media(prefers-color-scheme:dark){:root{--accent:#b79cff;--accent-ink:#1a1226}}
 .on,.quick-tabs button.on,.btn,.bus-line-tools .bus-line-filters .filter-option[aria-pressed="true"]{background:var(--accent)!important;color:var(--accent-ink)!important;border-color:var(--accent)!important}
+/* Tema escuro: ponto interno com preenchimento suave e contorno claro, igual ao da legenda (antes: branco puro). */
+@media(prefers-color-scheme:dark){path.interno-stop{fill:#aab6cc;fill-opacity:1;stroke:#e6ebf5}}
 </style>
 </head>
 <body>
