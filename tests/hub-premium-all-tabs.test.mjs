@@ -25,7 +25,7 @@ test('Cardápio Festas Grupos usam tokens, foco e movimento reduzido',()=>{
   assert.match(css,/#bandeco-main \.date-strip\{scroll-snap-type/);
   assert.match(css,/\.festa-poster-trigger:focus-visible/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
-  assert.match(css,/\.grupo-join:focus-visible/);
+  assert.match(css,/\.grupo-card:focus-visible/);
 });
 test('Sem perda de abas, seletor do RU e instalação PWA',()=>{
   for(const id of ['tab-menu','tab-interno','tab-festas','tab-grupos','restaurant-trigger',

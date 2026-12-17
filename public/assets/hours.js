@@ -22,6 +22,12 @@ export function hoursFor(ruId, iso) {
   return data ? KEYS.filter(k=>data[k]).map(k=>({id:k,label:LABELS[k],start:data[k][0],end:data[k][1],startMinute:minute(data[k][0]),endMinute:minute(data[k][1])})) : [];
 }
 const addDay=(iso,days)=> {const d=new Date(`${iso}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
+/** Fechamento programado do RU na data (férias, recesso): {message, resume:'dd/mm'|''} ou null. */
+export function closureInfo(ruId, iso) {
+  const period=calendar.ruPeriod(iso),unit=period?.units[ruId];
+  if(!unit||hoursFor(ruId,iso).length||!KEYS.every(k=>!unit.weekdays[k]&&!unit.saturday[k]))return null;
+  return {message:unit.note||'Fechado durante '+period.label.toLowerCase(),resume:period.resume?period.resume.split('-').reverse().slice(0,2).join('/'):''};
+}
 export function currentOpening(ruId, time=new Date()) {
   const clock=brClock(time);
   const period=calendar.ruPeriod(clock.iso),unit=period?.units[ruId];

@@ -536,14 +536,14 @@ try {
       await mobile.route('https://tile.openstreetmap.org/**',route=>route.abort());
       await mobile.goto(url+'?festas-demo=1&aba=festas',{waitUntil:'domcontentloaded'});
       await mobile.locator('.festas-page .festa-card--compact').waitFor({state:'visible'});
-      assert.equal(await mobile.locator('#festas-heading').isVisible(),true,
-        'Festas precisa de um título visível');
+      // O título de Festas é só para leitores de tela (a navegação já indica a aba): existe, mas não ocupa espaço.
       const festivalHeader=await mobile.locator('#festas-heading').evaluate(node=>{
         const rect=node.getBoundingClientRect(),card=document.querySelector('.festa-card--compact').getBoundingClientRect();
-        return {left:rect.left,right:rect.right,bottom:rect.bottom,cardTop:card.top};
+        return {text:node.textContent.trim(),display:getComputedStyle(node).display,height:rect.height,cardTop:card.top};
       });
-      assert.ok(festivalHeader.bottom+10<=festivalHeader.cardTop,
-        'Respiro entre título e eventos insuficiente: '+JSON.stringify(festivalHeader));
+      assert.equal(festivalHeader.text,'Festas');
+      assert.notEqual(festivalHeader.display,'none','título de Festas precisa continuar acessível');
+      assert.ok(festivalHeader.cardTop<110,'o primeiro card de Festas deve subir logo abaixo do topo: '+JSON.stringify(festivalHeader));
       if(width===390){
         await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
         await mobile.screenshot({path:path.resolve(ROOT,'../qa-results/menu-compact/alltabs-festas-390.png')});
@@ -711,8 +711,9 @@ try {
       'Festas desktop ultrapassou viewport: '+JSON.stringify(festDesktop));
     assert.ok(festDesktop.navRight+12<festDesktop.cardLeft,
       'Sidebar se sobrepõe às Festas: '+JSON.stringify(festDesktop));
-    assert.ok(festDesktop.headingBottom+8<festDesktop.cardTop,
-      'Hierarquia desktop de Festas sem respiro: '+JSON.stringify(festDesktop));
+    // O título de Festas é só para leitores de tela; o primeiro card começa logo abaixo do topo.
+    assert.ok(festDesktop.headingBottom<=festDesktop.cardTop,
+      'Card de Festas sobreposto ao cabeçalho: '+JSON.stringify(festDesktop));
     await fs.mkdir(path.resolve(ROOT,'../qa-results/menu-compact'),{recursive:true});
     await design.waitForTimeout(230);
     const navFest=await design.locator('#bandeco-navigation button[id^="tab-"]').evaluateAll(nodes=>

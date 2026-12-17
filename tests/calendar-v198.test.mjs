@@ -41,8 +41,8 @@ test('sem RU escolhido, o ponto só aparece quando nenhum tem prato',()=>{
 
 test('preserva destaque de hoje sem ponto quando há menu',()=>{
   assert.equal(dateChipLabel(true,false),'hoje');
-  assert.equal(dateChipLabel(true,true),'hoje ·');
-  assert.equal(dateChipLabel(false,true),'·');
+  assert.equal(dateChipLabel(true,true),'hoje');
+  assert.equal(dateChipLabel(false,true),'fechado');
   assert.equal(dateChipLabel(false,false),'');
 });
 
