@@ -46,10 +46,10 @@ try{
     assert.equal(await page.locator('.bandeco-tabs > button[aria-current="page"]').count(),1);
     assert.equal(await page.locator('#tab-festas').getAttribute('aria-current'),'page');
     await shot(page,`festas-${width}.png`);
-    await page.locator('#tab-sobre').click();assert.equal(await page.locator('#sobre-page').isVisible(),true);
+    await page.locator('#tab-grupos').click();assert.equal(await page.locator('#grupos-page').isVisible(),true);
     assert.equal(await page.locator('.bandeco-tabs > button[aria-current="page"]').count(),1);
-    assert.equal(await page.locator('#tab-sobre').getAttribute('aria-current'),'page');
-    await shot(page,`sobre-${width}.png`);
+    assert.equal(await page.locator('#tab-grupos').getAttribute('aria-current'),'page');
+    await shot(page,`grupos-${width}.png`);
     await context.close();
   }
   const mobile=await openPage(390,844,'light');

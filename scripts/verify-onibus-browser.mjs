@@ -309,7 +309,7 @@ try {
     const inner=page.frames().find(f=>f.url().includes('/interno'));
     assert.ok(inner);
     await inner.waitForFunction(()=>window.__locationCalls===1);
-    await page.locator('#tab-sobre').click();
+    await page.locator('#tab-grupos').click();
     await page.locator('#tab-interno').click();
     await page.waitForTimeout(200);
     assert.equal(await inner.evaluate(()=>window.__locationCalls),1);
