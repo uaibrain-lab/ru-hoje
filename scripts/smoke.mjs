@@ -323,7 +323,7 @@ try {
     await holiday.route('https://tile.openstreetmap.org/**',route=>route.abort());
     await holiday.goto(url,{waitUntil:'domcontentloaded'});
     await holiday.getByRole('button',{name:'RU Setorial I Campus Pampulha',exact:true}).click();
-    assert.match(await holiday.locator('#hours-status').innerText(),/Fechado durante as férias/);
+    assert.match(await holiday.locator('#hours-status').innerText(),/Fechado até \d{2}\/\d{2}/);
     assert.equal(await holiday.locator('.date-card[data-iso="2026-12-14"]').getAttribute('data-no-regular-service'),'true');
     await holiday.locator('#tab-interno').click();
     const bus=holiday.frameLocator('#interno-frame');

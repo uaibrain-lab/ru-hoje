@@ -343,7 +343,7 @@ function renderHours() {
   const status=currentOpening(ru.id);
   const approachingClose=status.state==='open' && status.minutesRemaining<=20;
   const closingTime=status.message.match(/fecha às (.+)$/)?.[1];
-  $('hours-status').textContent=(approachingClose && closingTime ? `Fecha em ${status.minutesRemaining} min · até ${closingTime}` : status.message);
+  $('hours-status').textContent=(approachingClose && closingTime ? `Fecha em ${status.minutesRemaining} min · até ${closingTime}` : status.message.replace(/^.*reabertura prevista em (\d{2}\/\d{2})$/,'Fechado até $1'));
   $('hours-dot').className='hours-dot '+(status.state==='open'?'is-open':'is-closed');
   const list=$('hours-list');list.replaceChildren();
   for(const block of weeklySummary(ru.id,sPauloParts().iso)) {
@@ -375,6 +375,10 @@ function renderDates({ scroll = false } = {}) {
   const dateStrip = $('date-strip');
   const oldScrollLeft = dateStrip.scrollLeft;
   dateStrip.replaceChildren();
+  // Em férias/recesso quase todos os dias estão sem atendimento: repetir "fechado"
+  // em cada chip só polui. Os chips continuam esmaecidos; o texto fica para semanas normais.
+  const closedDays = Array.from({length:15},(_,o)=>nonOperatingDayForDate(addDays(today,o),state.selectedRu)).filter(Boolean).length;
+  const labelClosed = closedDays < 10;
   for (let offset = 0; offset < 15; offset++) {
     const iso = addDays(today, offset);
     const date = dayDate(iso);
@@ -389,7 +393,7 @@ function renderDates({ scroll = false } = {}) {
     card.setAttribute('aria-label', `${friendlyDate(iso, {weekday:'long',day:'numeric',month:'long'})}${iso === today ? ', hoje' : ''}${withoutService ? ', sem atendimento regular previsto' : ''}`);
     card.append(el('span','weekday',friendlyDate(iso,{weekday:'short'}).replace('.','')),
       el('span','daynum',String(date.getUTCDate()).padStart(2,'0')),
-      el('span','daylabel',dateChipLabel(iso === today, withoutService)));
+      el('span','daylabel',dateChipLabel(iso === today, withoutService && labelClosed)));
     card.addEventListener('click', (event) => {
       cancelPrefetch();
       state.selectedDate = iso;
@@ -629,7 +633,7 @@ function initTheme() {
  */
 function setupPwaUpdates() {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  const releaseKey='ruhoje:sw-refresh:hub-v240ab8d99160';
+  const releaseKey='ruhoje:sw-refresh:hub-v33d4053a6f55';
   const hadController=!!navigator.serviceWorker.controller;
   let reloadRequested=false;
   let reloading=false;
