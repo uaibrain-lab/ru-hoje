@@ -63,7 +63,7 @@ test('apuração exige aleatoriedade criptográfica',()=>{
 test('nenhum dado privado é entregue no HTML, dados FUMP preservados e demo só em localhost',async()=>{
   const html=await fs.readFile(new URL('../public/index.html',import.meta.url),'utf8');
   const app=await fs.readFile(new URL('../public/assets/app.js',import.meta.url),'utf8');
-  const festas=await fs.readFile(new URL('../public/assets/festas.js',import.meta.url),'utf8');
+  const festas=(await Promise.all(['festas.js','festas-shared.js','festas-admin.js'].map(f=>fs.readFile(new URL('../public/assets/'+f,import.meta.url),'utf8')))).join('\n');
   assert.match(html,/id="admin-lock"/);assert.doesNotMatch(html,/id="admin-lock"[^>]*>Admin/);
   assert.match(html,/id="tab-menu"/);assert.match(html,/id="tab-festas"/);
   assert.match(app,/readLiveMenu\(/);assert.doesNotMatch(app,/fetchMenus\(/);assert.match(festas,/\['localhost','127\.0\.0\.1'\]/);

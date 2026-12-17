@@ -28,7 +28,7 @@ test('GitHub scheduled sync uses same verified proxy without requiring manually 
 test('service worker changes version and HTML app URL to avoid stale code',()=>{
   const sw=read('../public/service-worker.js');
   const html=read('../public/index.html');
-  const version=sw.match(/const VERSION = '(hub-v\d+-\d{8}-[a-z0-9-]+)'/)?.[1];
+  const version=sw.match(/const VERSION = '(hub-v[0-9a-f]{12})'/)?.[1];
   assert.ok(version,'Versão válida do cache obrigatória');
   assert.equal(html.match(/\/assets\/app\.js\?v=([^"']+)/)?.[1],version,'HTML deve apontar para a mesma versão do service worker');
   assert.ok(sw.includes("path==='/config.js'"));

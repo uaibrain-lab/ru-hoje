@@ -99,9 +99,10 @@ test('o SW do Hub não intercepta nem substitui /externo pelo RU',async()=>{
   assert.ok(!sw.includes("'/externo', '/index.html'"));
   const js=await read('public/assets/festas.js');
   assert.match(js,/activateOnibus\(\)/);
-  assert.match(js,/if\(name==='onibus'\)return 'interno'/);
+  const nav=await read('public/assets/nav.js');
+  assert.match(nav,/url: 'onibus'/);
   const app=await read('public/assets/app.js');
-  assert.ok(app.includes("!['interno','onibus','festas','grupos'].includes(initialTab)"));
+  assert.ok(app.includes('isMenuLocation()'));
 });
 
 async function fixture(action){

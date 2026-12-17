@@ -33,7 +33,7 @@ test('v1.9.5: vegetarianos catalogados prevalecem sobre os tipos FUMP incorretos
 test('v1.9.5: módulo offline e mudança de cache',()=>{
   const sw=fs.readFileSync(new URL('../public/service-worker.js',import.meta.url),'utf8');
   const app=fs.readFileSync(new URL('../public/assets/app.js',import.meta.url),'utf8');
-  assert.match(sw,/const VERSION = '(?:hub-ufmg|hub)-v\d+-[a-z0-9-]+'/);
+  assert.match(sw,/const VERSION = '(?:hub-ufmg|hub)-v[0-9a-f]{12}'/);
   assert.match(sw,/\/assets\/dish-category\.js/);
   assert.match(app,/publishedCategory\(item.category, name, item.sourceType\)/);
 });

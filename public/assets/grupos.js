@@ -1,4 +1,5 @@
 import { parseGroups, filterGroups } from './grupos-core.js';
+import { uiState } from './ui-state.js';
 
 // Mesmo padrão de operacao.json: a lista é lida direto do GitHub (branch main),
 // então adicionar ou remover um grupo não exige novo deploy do site.
@@ -93,9 +94,7 @@ function renderList() {
   if (!state.loaded) return;
   if (!state.grupos.length) {
     status.textContent = '';
-    const empty = make('div', 'grupos-empty');
-    empty.append(make('strong', '', 'Ainda não há grupos por aqui'), make('p', '', 'Assim que novos grupos forem divulgados, eles aparecem nesta página.'));
-    list.replaceChildren(empty);
+    list.replaceChildren(uiState({title: 'Ainda não há grupos por aqui', text: 'Assim que novos grupos forem divulgados, eles aparecem nesta página.'}));
     $('grupos-tools').hidden = true;
     return;
   }
@@ -103,9 +102,7 @@ function renderList() {
   const visible = filterGroups(state.grupos, { categoria: state.categoria, busca: state.busca });
   status.textContent = visible.length === 1 ? '1 grupo' : `${visible.length} grupos`;
   if (!visible.length) {
-    const empty = make('div', 'grupos-empty');
-    empty.append(make('strong', '', 'Nenhum grupo encontrado'), make('p', '', 'Tente outra palavra ou escolha “Todos”.'));
-    list.replaceChildren(empty);
+    list.replaceChildren(uiState({title: 'Nenhum grupo encontrado', text: 'Tente outra palavra ou escolha “Todos”.'}));
     return;
   }
   list.replaceChildren(...visible.map(groupCard));
@@ -114,11 +111,7 @@ function renderList() {
 function showError() {
   const list = $('grupos-list');
   $('grupos-status').textContent = '';
-  const box = make('div', 'grupos-empty');
-  const retry = make('button', 'grupos-retry', 'Tentar novamente');
-  retry.type = 'button';
-  retry.addEventListener('click', () => refresh({ force: true }));
-  box.append(make('strong', '', 'Não foi possível carregar os grupos'), make('p', '', 'Verifique sua conexão e tente de novo.'), retry);
+  const box = uiState({kind: 'error', title: 'Não foi possível carregar os grupos', text: 'Verifique sua conexão e tente de novo.', onRetry: () => refresh({force: true})});
   list.replaceChildren(box);
 }
 

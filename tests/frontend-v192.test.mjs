@@ -10,7 +10,8 @@ const css=get('public/assets/styles.css');
 
 test('logo do CATM virou ícone do topo e do PWA',()=>{
   assert.match(index,/href="\/assets\/icons\/icon-192\.png"/);
-  assert.match(index,/src="\/assets\/icons\/icon-192\.png"/);
+  assert.match(index,/src="\/assets\/icons\/icon-96\.webp"/);
+  assert.ok(fs.statSync(new URL('public/assets/icons/icon-96.webp',root)).size < 15000, 'logo do topo deve ser leve');
   for (const p of ['public/assets/icons/icon-192.png','public/assets/icons/icon-512.png','public/assets/icons/apple-touch-icon.png']) {
     assert.ok(fs.statSync(new URL(p,root)).size > 1000);
   }

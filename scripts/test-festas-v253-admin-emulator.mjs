@@ -58,7 +58,7 @@ try{
   // I/J: ausência de token e usuário revogado/sem autorização não abrem rotas privadas.
   assert.equal((await request(`eventSettings/raffleDefaults`,null)).status,403);
   assert.equal((await request(`eventSettings/raffleDefaults`,unauthorized.token)).status,403);
-  const source=await fs.readFile(new URL('../public/assets/festas.js',import.meta.url),'utf8');
+  const source=(await Promise.all(['festas.js','festas-shared.js','festas-admin.js'].map(f=>fs.readFile(new URL('../public/assets/'+f,import.meta.url),'utf8')))).join('\n');
   const backend=await fs.readFile(new URL('../public/assets/festas-backend.js',import.meta.url),'utf8');
   assert.match(source,/providerId==='google\.com'/);
   assert.match(source,/eventAdminAccess','owner'/);

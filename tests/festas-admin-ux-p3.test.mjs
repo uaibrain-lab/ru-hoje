@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const src=readFileSync(new URL('../public/assets/festas.js',import.meta.url),'utf8');
+const src=['festas.js','festas-shared.js','festas-admin.js'].map(f=>readFileSync(new URL('../public/assets/'+f,import.meta.url),'utf8')).join('\n');
 const core=await import('../public/assets/festas-core.js');
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const rules=readFileSync(new URL('../firestore.rules',import.meta.url),'utf8');

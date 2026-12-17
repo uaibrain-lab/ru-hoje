@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const festas=fs.readFileSync('public/assets/festas.js','utf8');
+const festas=['festas.js','festas-shared.js','festas-admin.js'].map(f=>fs.readFileSync('public/assets/'+f,'utf8')).join('\n');
 const html=fs.readFileSync('public/index.html','utf8');
 const rules=fs.readFileSync('firestore.rules','utf8');
 

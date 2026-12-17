@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const source=fs.readFileSync(new URL('../public/assets/festas.js',import.meta.url),'utf8');
+const source=['festas.js','festas-shared.js','festas-admin.js'].map(f=>fs.readFileSync(new URL('../public/assets/'+f,import.meta.url),'utf8')).join('\n');
 
 test('logout invalida leituras, limpa cache e remove preview administrativo',()=>{
   const start=source.indexOf('async function clearAdminSession');

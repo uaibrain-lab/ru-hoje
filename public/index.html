@@ -25,19 +25,19 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/assets/styles.css?v=hub-20261217-grupos" />
+  <link rel="stylesheet" href="/assets/styles.css?v=hub-f10bb99a41" />
   <title>Hub UFMG</title>
   <script src="/config.js" defer></script>
-  <script src="/assets/pwa-install.js?v=hub-20261117-menu-compact" defer></script>
-  <script src="/assets/app.js?v=hub-v301-20261217-grupos" type="module"></script>
-  <script src="/assets/festas.js?v=hub-20261217-grupos" type="module"></script>
-  <script src="/assets/grupos.js?v=hub-20261217-grupos" type="module"></script>
+  <script src="/assets/pwa-install.js?v=hub-c3100d1390" defer></script>
+  <script src="/assets/app.js?v=hub-v2a0f54e99b32" type="module"></script>
+  <script src="/assets/festas.js?v=hub-23a8228535" type="module"></script>
+  <script src="/assets/grupos.js?v=hub-8ea6244eae" type="module"></script>
 </head>
 <body>
   <div class="site-wrap">
     <header class="topbar">
       <h1 class="site-title"><a class="identity" href="/" aria-label="Hub UFMG — início">
-        <img width="43" height="43" src="/assets/icons/icon-192.png" alt="" />
+        <img width="43" height="43" src="/assets/icons/icon-96.webp" alt="" />
         <span class="identity-copy">Hub UFMG</span>
       </a></h1>
     </header>
@@ -89,6 +89,7 @@
     </main>
 
     <section id="interno-page" class="interno-page onibus-page" aria-label="Ônibus: pontos, linhas e horários" hidden>
+      <h2 class="sr-only" id="interno-heading">Ônibus</h2>
       <div class="onibus-content">
         <div class="onibus-panel" id="onibus-interno">
           <iframe id="interno-frame" class="interno-frame" title="Ônibus — pontos e linhas internas e municipais" src="/interno" loading="lazy" allow="geolocation"></iframe>
@@ -102,7 +103,7 @@
         <h2 id="festas-heading">Festas</h2>
       </header>
       <p id="festas-status" class="festas-status" role="status" aria-live="polite"></p>
-      <div id="festas-list" class="festas-list"><p class="festas-empty">Carregando festas…</p></div>
+      <div id="festas-list" class="festas-list"><div class="ui-state ui-state--loading"><strong>Carregando festas…</strong></div></div>
     </section>
 
     <section id="grupos-page" class="grupos-page" aria-labelledby="grupos-heading" hidden>
@@ -137,7 +138,7 @@
   </div>
 
   <aside id="pwa-install-toast" class="pwa-install-toast" aria-label="Sugestão de instalação" hidden>
-    <img class="pwa-install-toast-icon" src="/assets/icons/icon-192.png" alt="" width="40" height="40" />
+    <img class="pwa-install-toast-icon" src="/assets/icons/icon-96.webp" alt="" width="40" height="40" />
     <div class="pwa-install-toast-copy">
       <strong>Instale o Hub UFMG</strong>
       <span id="pwa-install-subtitle">Acesse diretamente pela tela inicial.</span>

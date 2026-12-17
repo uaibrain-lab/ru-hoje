@@ -8,7 +8,7 @@ test('desktop com sidebar recolhível e mobile com rodapé de 4 abas',()=>{
   for(const id of ['tab-menu','tab-festas','tab-interno','tab-grupos'])assert.match(html,new RegExp(`id="${id}"`));
 });
 test('cadeado fica escondido até 5 cliques da foto, sem funcionar como permissão',()=>{
-  const js=get('public/assets/festas.js'),html=get('public/index.html'),rules=get('firestore.rules');
+  const js=['festas.js','festas-shared.js','festas-admin.js'].map(f=>get('public/assets/'+f)).join('\n'),html=get('public/index.html'),rules=get('firestore.rules');
   assert.match(html,/<button id="admin-lock"[^>]*hidden>/);
   assert.match(js,/if\(taps===5\)/);assert.match(js,/portrait\?\.addEventListener\('click'/);
   assert.match(rules,/documents\/eventAdminAccess\/owner/);
@@ -16,7 +16,7 @@ test('cadeado fica escondido até 5 cliques da foto, sem funcionar como permiss�
   assert.match(rules,/allow list, create, update, delete: if false/);
 });
 test('inscrições precisam de sessão anônima, contador transacional e horário no servidor',()=>{
-  const js=get('public/assets/festas.js'),rules=get('firestore.rules');
+  const js=['festas.js','festas-shared.js','festas-admin.js'].map(f=>get('public/assets/'+f)).join('\n'),rules=get('firestore.rules');
   assert.match(js,/authMod.signInAnonymously/);assert.match(js,/dbMod.runTransaction/);
   assert.match(js,/encryptPrivate/);assert.match(rules,/request.time < resource.data.drawAtTimestamp/);
   assert.match(rules,/encrypted.ciphertext/);
