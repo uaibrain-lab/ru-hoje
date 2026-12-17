@@ -1413,3 +1413,47 @@ h2[tabindex="-1"]:focus{outline:none}
   }
 }
 .identity{min-height:44px}
+
+/* ===== Cardápio: ritmo, ícones e detalhes ===== */
+/* Aviso de erro/fechado: botão e link empilhados e centralizados. */
+.no-menu .ui-state-retry{display:block;margin:var(--ui-space-3) auto 0;min-width:190px;font-size:14px}
+.no-menu .source-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:4px auto 0;font-size:13px}
+/* Faixa de dias: espaço para a sombra do dia selecionado não ser cortada em linha reta. */
+.date-strip{padding-bottom:16px;margin-bottom:-9px}
+.date-card[aria-pressed="true"]{box-shadow:0 5px 12px rgba(102,75,199,.22)}
+/* Linhas de prato com a mesma altura (sem pular entre itens simples e expansíveis). */
+.meal-contents .dish-list{gap:0}
+.meal-contents .dish-row,
+.meal-contents .dish-row>.dish-title,
+.meal-contents .dish-row>.dish-trigger{min-height:44px}
+.meal-contents .dish-row>.dish-title{padding:0}
+.meal-contents .dish-row:not(:has(>.dish-trigger)):before,
+.meal-contents .menu-group--main .dish-row:not(:has(>.dish-trigger)):before,
+.meal-contents .menu-group--vegetarian .dish-row:not(:has(>.dish-trigger)):before,
+.dish-row:has(>.dish-trigger):before{margin-top:19.5px;transform:none}
+/* Ícones de grupo em traço, no mesmo estilo da navegação. */
+.meal-contents .menu-group .category-emoji{color:var(--purpleDark);font-size:0}
+.meal-contents .menu-group .category-emoji svg{width:19px;height:19px}
+.meal-contents .menu-group--vegetarian .category-emoji{color:#0f7a5c}
+:root[data-theme="dark"] .meal-contents .menu-group .category-emoji{color:#cbb6ff}
+:root[data-theme="dark"] .meal-contents .menu-group--vegetarian .category-emoji{color:#58d0a3}
+/* Chevron duplo e maior para "ver ingredientes". */
+.dish-chevron{width:26px;height:26px;margin-left:auto;border-radius:99px;background:var(--purpleSoft);color:var(--purpleDark);transform:none;transition:transform .2s,background .2s}
+.dish-chevron svg{width:18px;height:18px}
+.dish-trigger[aria-expanded="true"] .dish-chevron{transform:rotate(180deg)}
+.meal-contents .dish-trigger .dish-chevron{margin-left:auto}
+.meal-contents .dish-trigger{justify-content:space-between;gap:10px}
+:root[data-theme="dark"] .dish-chevron{background:#352a52;color:#d9c8ff}
+/* Horário da refeição no topo do card. */
+.meal-hours{flex:none;font-size:12px;font-weight:750;color:var(--section-muted);background:var(--surface-subtle);border-radius:99px;padding:5px 10px;letter-spacing:.01em}
+@media(prefers-reduced-motion:reduce){.dish-chevron{transition:none}}
+/* Festas: "Sobre a festa" com o mesmo chevron duplo do Cardápio, no lugar do triângulo do navegador. */
+.festas-page .festa-description-details summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;opacity:1;font-weight:650}
+.festas-page .festa-description-details summary::-webkit-details-marker{display:none}
+.festas-page .festa-description-details summary::after{
+  content:'';width:22px;height:22px;border-radius:99px;flex:none;
+  background:rgba(183,156,255,.18) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9c8ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 6.5 5 5 5-5'/%3E%3Cpath d='m7 12.5 5 5 5-5'/%3E%3C/svg%3E") center/16px no-repeat;
+  transition:transform .2s;
+}
+.festas-page .festa-description-details[open] summary::after{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.festas-page .festa-description-details summary::after{transition:none}}

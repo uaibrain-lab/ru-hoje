@@ -18,8 +18,10 @@ test('14 dias futuros a partir de hoje, sem dias anteriores',()=>{
   assert.match(app,/dateStrip.scrollLeft = 0/);
 });
 test('refresco continua exibido e categorias têm ícones',()=>{
-  assert.match(app,/'Bebidas':'🥤'/);
-  assert.match(app,/'Saladas':'🥗'/);
+  // Ícones SVG de traço (sem emojis) para todas as categorias.
+  for (const name of ['Pratos principais','Opção vegetariana','Guarnições','Acompanhamentos','Saladas','Molhos','Sobremesas','Bebidas','Outros'])
+    assert.match(app,new RegExp("'"+name+"':'<(?:path|circle)"));
+  assert.doesNotMatch(app,/'Bebidas':'🥤'/);
   assert.match(app,/const GROUP_ORDER/);
   assert.doesNotMatch(app,/groupDisplayItems/);
 });
