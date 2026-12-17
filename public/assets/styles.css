@@ -1212,7 +1212,7 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
   margin:0;font-size:clamp(24px,4.8vw,32px);
   letter-spacing:-.04em;font-weight:790;line-height:1.14;
 }
-.festas-section-header p,.grupos-header .grupos-lead{
+.festas-section-header p{
   margin:1px 0 0;max-width:60ch;
   color:var(--muted);font-size:13.5px;line-height:1.5;
 }
@@ -1315,7 +1315,7 @@ dialog{background:var(--card);color:var(--ink);border-color:var(--line)}
   }
   .festas-section-header,.grupos-header{gap:5px;margin-bottom:var(--ui-space-4)}
   .festas-section-header h2,.grupos-header h2{font-size:24px}
-  .festas-section-header p,.grupos-header .grupos-lead{font-size:12.5px}
+  .festas-section-header p{font-size:12.5px}
   .grupos-links{padding:19px 18px}
   .grupos-list{grid-template-columns:1fr}
 }
